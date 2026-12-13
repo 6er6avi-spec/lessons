@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taskmanager-app-v2';
+const CACHE_NAME = 'taskmanager-app-v3';
 
 const APP_FILES = [
   '/',
