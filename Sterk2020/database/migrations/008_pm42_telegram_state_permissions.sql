@@ -1,0 +1,1 @@
+-- No explicit grants are required: the application DB role owns the schema.
