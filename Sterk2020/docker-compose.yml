@@ -14,14 +14,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - proxy
 
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
     container_name: sterk2020-backend
-    ports:
-      - "3000:3000"
     environment:
       DB_HOST: db
       DB_PORT: 5432
@@ -34,16 +34,22 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - proxy
 
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     container_name: sterk2020-frontend
-    ports:
-      - "8080:80"
     depends_on:
       - backend
+    networks:
+      - proxy
 
 volumes:
   postgres_data:
+
+networks:
+  proxy:
+    external: true
