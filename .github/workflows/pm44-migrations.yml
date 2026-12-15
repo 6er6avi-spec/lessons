@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - pm-44-migration-safety
+      - integration/ryadom-to-master
   workflow_dispatch:
 
 jobs:
