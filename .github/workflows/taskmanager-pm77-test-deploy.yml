@@ -44,8 +44,16 @@ jobs:
             ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" '
               set -Eeuo pipefail
               umask 077
-              cat > /opt/taskmanager-pm77-test.env
+              if [[ ! -s /opt/taskmanager-pm77-test.env ]]; then
+                cat > /opt/taskmanager-pm77-test.env
+              else
+                cat > /dev/null
+              fi
               chmod 600 /opt/taskmanager-pm77-test.env
+              if [[ -e /opt/taskmanager-pm77-test && ! -d /opt/taskmanager-pm77-test/.git ]]; then
+                echo 'Deployment path exists but is not a Git repository; refusing to overwrite it.' >&2
+                exit 1
+              fi
               if [[ ! -d /opt/taskmanager-pm77-test/.git ]]; then
                 git clone --branch task-77-testing-workflow --single-branch \
                   https://github.com/forestjava/lessons.git /opt/taskmanager-pm77-test
