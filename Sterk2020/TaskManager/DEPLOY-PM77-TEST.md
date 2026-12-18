@@ -32,12 +32,17 @@ PostgreSQL too. Secrets are not committed into the repository.
 
 ## Deploy / update the test stack
 
-After the secrets are configured, open the `Deploy TaskManager PM-77 test`
-workflow in GitHub Actions, select branch `task-77-testing-workflow`, and run
-it manually. It clones the public repository into `/opt/taskmanager-pm77-test`
-on first deployment, checks the expected Git remote and clean working tree,
-fetches only `task-77-testing-workflow`, validates Compose, and builds/updates
-only the `taskmanager-pm77-test` project.
+GitHub only allows manual workflow dispatch when the workflow file
+exists on the default branch. PR
+[forestjava/lessons #25](https://github.com/forestjava/lessons/pull/25) adds
+only this deployment workflow to `master`; it does not merge PM-77 application
+code or deploy anything. After that workflow-only PR is merged and the secrets
+are configured, open `Deploy TaskManager PM-77 test` in GitHub Actions, select
+branch `task-77-testing-workflow`, and run it manually. It clones the public
+repository into `/opt/taskmanager-pm77-test` on first deployment, checks the
+expected Git remote and clean working tree, fetches only
+`task-77-testing-workflow`, validates Compose, and builds/updates only the
+`taskmanager-pm77-test` project.
 
 The same guarded script can also be run manually on the VPS:
 
