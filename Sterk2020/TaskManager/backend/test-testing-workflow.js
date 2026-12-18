@@ -6,7 +6,13 @@ const { Pool } = require('pg');
 
 const backendDir = __dirname;
 const rootDir = path.resolve(backendDir, '..');
-const pool = new Pool();
+const pool = new Pool({
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: Number(process.env.DB_PORT || 5432),
+  database: process.env.DB_NAME || 'taskmanager_test',
+  user: process.env.DB_USER || 'taskuser',
+  password: process.env.DB_PASSWORD || 'taskpass'
+});
 const port = 3001;
 const base = `http://127.0.0.1:${port}/api/tasks`;
 
