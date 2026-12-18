@@ -11,32 +11,35 @@ This stack is separate from the production TaskManager deployment.
 ## One-time VPS preparation
 
 The VPS must already have Docker Compose and the shared Docker network `proxy`.
-Do not create or modify the production TaskManager stack.
+Do not create or modify the production TaskManager stack. The existing PM-99
+sandbox has its own test data and is deliberately left untouched; PM-77 gets a
+new database and volume.
 
-Clone the test branch once into its dedicated directory:
+For GitHub-only deployment, add these **repository Actions secrets** in
+`forestjava/lessons` → Settings → Secrets and variables → Actions:
 
-```sh
-git clone --branch task-77-testing-workflow --single-branch \
-  https://github.com/forestjava/lessons.git /opt/taskmanager-pm77-test
-```
+- `TASKMANAGER_PM77_SSH_HOST` — VPS hostname/IP.
+- `TASKMANAGER_PM77_SSH_USER` — VPS account with Docker access and permission to write under `/opt` (root is the current VPS admin account).
+- `TASKMANAGER_PM77_SSH_KEY` — private SSH key for that account.
+- `TASKMANAGER_PM77_KNOWN_HOSTS` — the pinned `known_hosts` entry for the VPS; do not disable host-key checking.
+- `TASKMANAGER_PM77_TEST_DB_PASSWORD` — unique random password of at least 20 characters.
 
-Create a private environment file outside the Git checkout:
-
-```sh
-sudo sh -c 'umask 077; printf "TASKMANAGER_PM77_TEST_DB_PASSWORD=%s\\n" "REPLACE_WITH_A_RANDOM_PASSWORD_OF_AT_LEAST_20_CHARACTERS" > /opt/taskmanager-pm77-test.env'
-sudo chmod 600 /opt/taskmanager-pm77-test.env
-```
-
-Replace the sample password with a unique random value. Do not commit this file or send its contents to GitHub.
+The workflow stores the database password in
+`/opt/taskmanager-pm77-test.env` with mode `600` on first deployment and
+preserves that file on later updates. Do not change the password secret after
+the first deployment unless the database password is deliberately rotated in
+PostgreSQL too. Secrets are not committed into the repository.
 
 ## Deploy / update the test stack
 
-The deployment script clones the public repository into the dedicated directory
-`/opt/taskmanager-pm77-test`, checks the expected origin and a clean working
-tree, fetches only `task-77-testing-workflow`, validates the Compose file,
-then builds and updates only the `taskmanager-pm77-test` Compose project.
+After the secrets are configured, open the `Deploy TaskManager PM-77 test`
+workflow in GitHub Actions, select branch `task-77-testing-workflow`, and run
+it manually. It clones the public repository into `/opt/taskmanager-pm77-test`
+on first deployment, checks the expected Git remote and clean working tree,
+fetches only `task-77-testing-workflow`, validates Compose, and builds/updates
+only the `taskmanager-pm77-test` project.
 
-Run as a VPS account with permission to use Docker and write under `/opt`:
+The same guarded script can also be run manually on the VPS:
 
 ```sh
 bash /opt/taskmanager-pm77-test/Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
