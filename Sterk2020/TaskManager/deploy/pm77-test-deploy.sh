@@ -59,6 +59,18 @@ if [[ "$health" != "healthy" ]]; then
   exit 1
 fi
 
+for attempt in $(seq 1 30); do
+  backend_health="$(docker inspect --format '{{.State.Health.Status}}' taskmanager-pm77-test-backend 2>/dev/null || true)"
+  [[ "$backend_health" == "healthy" ]] && break
+  [[ "$backend_health" == "unhealthy" ]] && break
+  sleep 2
+done
+if [[ "$backend_health" != "healthy" ]]; then
+  echo "PM-77 test backend did not become healthy." >&2
+  docker compose --project-name taskmanager-pm77-test --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=100 db backend
+  exit 1
+fi
+
 docker compose --project-name taskmanager-pm77-test \
   --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps
 echo "PM-77 isolated test deployment updated. Production services were not targeted."
