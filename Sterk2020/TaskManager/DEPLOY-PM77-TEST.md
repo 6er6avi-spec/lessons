@@ -53,15 +53,21 @@ Git remote, or clean working tree checks fail.
 
 ## Proxy route
 
-The proxy change is proposed separately in
+The proxy route and a guarded apply workflow are proposed separately in
 [6er6avi-spec/lessons-proxy PR #2](https://github.com/6er6avi-spec/lessons-proxy/pull/2).
-After that PR is reviewed and merged, apply the proxy repository's documented
-safe procedure: pull the new config, validate it in a temporary nginx container,
-and only then restart `proxy-nginx`. Do not restart the shared proxy if
-`nginx -t` fails.
+After the PM-77 application stack is deployed, merge that proxy PR. Add the
+same four SSH secrets (`TASKMANAGER_PM77_SSH_HOST`,
+`TASKMANAGER_PM77_SSH_USER`, `TASKMANAGER_PM77_SSH_KEY`,
+`TASKMANAGER_PM77_KNOWN_HOSTS`) to your fork
+`6er6avi-spec/lessons-proxy`. Then run `Apply shared proxy config safely`
+from its default branch `main`. It checks the fork remote and clean checkout,
+validates the config in a temporary nginx container, and restarts
+`proxy-nginx` only after `nginx -t` succeeds. The shared proxy restart causes
+a brief interruption (normally about one second) for proxied sites; it does not
+restart their application or database containers.
 
 The wildcard DNS/certificate setup already covers `*.blizu.club`; the route
-still needs to be applied before the test URL can serve this stack.
+must be applied before the test URL can serve this stack.
 
 ## Verify
 
