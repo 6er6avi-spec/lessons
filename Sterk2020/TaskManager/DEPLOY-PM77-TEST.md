@@ -15,8 +15,8 @@ Do not create or modify the production TaskManager stack. The existing PM-99
 sandbox has its own test data and is deliberately left untouched; PM-77 gets a
 new database and volume.
 
-For GitHub-only deployment, add these **repository Actions secrets** in
-`forestjava/lessons` → Settings → Secrets and variables → Actions:
+For GitHub-only deployment, add these **repository Actions secrets** in your
+fork `6er6avi-spec/lessons` → Settings → Secrets and variables → Actions:
 
 - `TASKMANAGER_PM77_SSH_HOST` — VPS hostname/IP.
 - `TASKMANAGER_PM77_SSH_USER` — VPS account with Docker access and permission to write under `/opt` (root is the current VPS admin account).
@@ -26,23 +26,21 @@ For GitHub-only deployment, add these **repository Actions secrets** in
 
 The workflow stores the database password in
 `/opt/taskmanager-pm77-test.env` with mode `600` on first deployment and
-preserves that file on later updates. Use an alphanumeric password so Docker Compose does not interpret special characters in the env file. Do not change the password secret after
+preserves that file on later updates. Do not change the password secret after
 the first deployment unless the database password is deliberately rotated in
-PostgreSQL too. Secrets are not committed into the repository.
+PostgreSQL too. Secrets are not committed into either repository.
 
 ## Deploy / update the test stack
 
-GitHub only allows manual workflow dispatch when the workflow file
-exists on the default branch. PR
-[forestjava/lessons #25](https://github.com/forestjava/lessons/pull/25) adds
-only this deployment workflow to `master`; it does not merge PM-77 application
-code or deploy anything. After that workflow-only PR is merged and the secrets
-are configured, open `Deploy TaskManager PM-77 test` in GitHub Actions, select
-branch `task-77-testing-workflow`, and run it manually. It clones the public
-repository into `/opt/taskmanager-pm77-test` on first deployment, checks the
-expected Git remote and clean working tree, fetches only
-`task-77-testing-workflow`, validates Compose, and builds/updates only the
-`taskmanager-pm77-test` project.
+The manual workflow is stored in your fork
+[`6er6avi-spec/lessons`](https://github.com/6er6avi-spec/lessons), so its
+Actions secrets are under your control. Open GitHub Actions there, select
+`Deploy TaskManager PM-77 test` on the default branch `master`, and run it.
+The workflow connects to the VPS with pinned host-key checking, creates the
+private env file once, and runs the guarded deployment script. That script
+clones the public upstream repository into `/opt/taskmanager-pm77-test` on
+first deployment, fetches only `task-77-testing-workflow`, validates Compose,
+and builds/updates only the `taskmanager-pm77-test` project.
 
 The same guarded script can also be run manually on the VPS:
 
