@@ -22,11 +22,11 @@ For GitHub-only deployment, add these **repository Actions secrets** in
 - `TASKMANAGER_PM77_SSH_USER` — VPS account with Docker access and permission to write under `/opt` (root is the current VPS admin account).
 - `TASKMANAGER_PM77_SSH_KEY` — private SSH key for that account.
 - `TASKMANAGER_PM77_KNOWN_HOSTS` — the pinned `known_hosts` entry for the VPS; do not disable host-key checking.
-- `TASKMANAGER_PM77_TEST_DB_PASSWORD` — unique random password of at least 20 characters.
+- `TASKMANAGER_PM77_TEST_DB_PASSWORD` — unique random password of at least 32 letters and digits (no punctuation).
 
 The workflow stores the database password in
 `/opt/taskmanager-pm77-test.env` with mode `600` on first deployment and
-preserves that file on later updates. Do not change the password secret after
+preserves that file on later updates. Use an alphanumeric password so Docker Compose does not interpret special characters in the env file. Do not change the password secret after
 the first deployment unless the database password is deliberately rotated in
 PostgreSQL too. Secrets are not committed into the repository.
 
