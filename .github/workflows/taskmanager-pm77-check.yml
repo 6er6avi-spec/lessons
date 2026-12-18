@@ -22,6 +22,12 @@ jobs:
         run: node --check Sterk2020/TaskManager/backend/server.js
       - name: Check integration test JavaScript
         run: node --check Sterk2020/TaskManager/backend/test-testing-workflow.js
+      - name: Check isolated deployment script
+        run: bash -n Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
+      - name: Validate isolated Compose configuration
+        run: TASKMANAGER_PM77_TEST_DB_PASSWORD=ci-only-test-password docker compose -f Sterk2020/TaskManager/docker-compose.pm77-test.yml config --quiet
+      - name: Build isolated test images
+        run: TASKMANAGER_PM77_TEST_DB_PASSWORD=ci-only-test-password docker compose -f Sterk2020/TaskManager/docker-compose.pm77-test.yml build
       - name: Check inline frontend JavaScript
         run: |
           python3 - <<'PY'
