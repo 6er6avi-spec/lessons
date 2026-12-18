@@ -1,6 +1,7 @@
 name: TaskManager PM-77 checks
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - task-77-testing-workflow
