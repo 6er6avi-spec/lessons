@@ -13,6 +13,13 @@ This stack is separate from the production TaskManager deployment.
 The VPS must already have Docker Compose and the shared Docker network `proxy`.
 Do not create or modify the production TaskManager stack.
 
+Clone the test branch once into its dedicated directory:
+
+```sh
+git clone --branch task-77-testing-workflow --single-branch \
+  https://github.com/forestjava/lessons.git /opt/taskmanager-pm77-test
+```
+
 Create a private environment file outside the Git checkout:
 
 ```sh
@@ -32,7 +39,7 @@ then builds and updates only the `taskmanager-pm77-test` Compose project.
 Run as a VPS account with permission to use Docker and write under `/opt`:
 
 ```sh
-bash Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
+bash /opt/taskmanager-pm77-test/Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
 ```
 
 The script refuses to continue if the environment file, Docker network, expected
