@@ -8,11 +8,11 @@ BRANCH="task-77-testing-workflow"
 COMPOSE_FILE="Sterk2020/TaskManager/docker-compose.pm77-test.yml"
 
 if [[ ! -s "$ENV_FILE" ]]; then
-  echo "Missing $ENV_FILE. Create it with TASKMANAGER_PM77_TEST_DB_PASSWORD=<strong-random-password>." >&2
+  echo "Missing $ENV_FILE. Create it through the GitHub deployment workflow." >&2
   exit 1
 fi
-if ! grep -Eq '^TASKMANAGER_PM77_TEST_DB_PASSWORD=[A-Za-z0-9]{20,} "$ENV_FILE"; then
-  echo "TASKMANAGER_PM77_TEST_DB_PASSWORD must be at least 20 characters." >&2
+if ! grep -Eq '^TASKMANAGER_PM77_TEST_DB_PASSWORD=[A-Za-z0-9]{20,}$' "$ENV_FILE"; then
+  echo "TASKMANAGER_PM77_TEST_DB_PASSWORD must contain at least 20 letters or digits." >&2
   exit 1
 fi
 
@@ -49,11 +49,11 @@ docker compose --project-name taskmanager-pm77-test \
   --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build db backend frontend
 
 for attempt in $(seq 1 30); do
-  health="$(docker inspect --format '{{.State.Health.Status}}' taskmanager-pm77-test-db 2>/dev/null || true)"
-  [[ "$health" == "healthy" ]] && break
+  db_health="$(docker inspect --format '{{.State.Health.Status}}' taskmanager-pm77-test-db 2>/dev/null || true)"
+  [[ "$db_health" == "healthy" ]] && break
   sleep 2
 done
-if [[ "$health" != "healthy" ]]; then
+if [[ "$db_health" != "healthy" ]]; then
   echo "PM-77 test database did not become healthy." >&2
   docker compose --project-name taskmanager-pm77-test --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=100 db backend
   exit 1
@@ -67,57 +67,6 @@ for attempt in $(seq 1 30); do
 done
 if [[ "$backend_health" != "healthy" ]]; then
   echo "PM-77 test backend did not become healthy." >&2
-  docker compose --project-name taskmanager-pm77-test --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=100 db backend
-  exit 1
-fi
-
-docker compose --project-name taskmanager-pm77-test \
-  --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps
-echo "PM-77 isolated test deployment updated. Production services were not targeted."
- "$ENV_FILE"; then
-  echo "TASKMANAGER_PM77_TEST_DB_PASSWORD must be at least 20 characters." >&2
-  exit 1
-fi
-
-if [[ ! -d "$APP_DIR/.git" ]]; then
-  if [[ -e "$APP_DIR" ]]; then
-    echo "$APP_DIR exists but is not a Git repository; refusing to overwrite it." >&2
-    exit 1
-  fi
-  git clone --branch "$BRANCH" --single-branch "$REPO_URL" "$APP_DIR"
-fi
-
-cd "$APP_DIR"
-if [[ "$(git remote get-url origin)" != "$REPO_URL" ]]; then
-  echo "Unexpected origin URL; refusing to deploy from this directory." >&2
-  exit 1
-fi
-if [[ -n "$(git status --porcelain)" ]]; then
-  echo "Working tree is not clean; refusing to overwrite local changes." >&2
-  exit 1
-fi
-
-git fetch --prune origin "$BRANCH"
-git checkout -B "$BRANCH" FETCH_HEAD
-
-docker network inspect proxy >/dev/null 2>&1 || {
-  echo "Docker network 'proxy' does not exist. Create/check the shared proxy network first." >&2
-  exit 1
-}
-
-docker compose --project-name taskmanager-pm77-test \
-  --env-file "$ENV_FILE" -f "$COMPOSE_FILE" config --quiet
-
-docker compose --project-name taskmanager-pm77-test \
-  --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --build db backend frontend
-
-for attempt in $(seq 1 30); do
-  health="$(docker inspect --format '{{.State.Health.Status}}' taskmanager-pm77-test-db 2>/dev/null || true)"
-  [[ "$health" == "healthy" ]] && break
-  sleep 2
-done
-if [[ "$health" != "healthy" ]]; then
-  echo "PM-77 test database did not become healthy." >&2
   docker compose --project-name taskmanager-pm77-test --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --tail=100 db backend
   exit 1
 fi
