@@ -53,12 +53,11 @@ Git remote, or clean working tree checks fail.
 
 ## Proxy route
 
-The proxy route and a guarded apply workflow are proposed separately in
+The proxy route and guarded apply workflow are already merged in
 [6er6avi-spec/lessons-proxy PR #2](https://github.com/6er6avi-spec/lessons-proxy/pull/2).
-After the PM-77 application stack is deployed, merge that proxy PR. Add the
-same four SSH secrets (`TASKMANAGER_PM77_SSH_HOST`,
-`TASKMANAGER_PM77_SSH_USER`, `TASKMANAGER_PM77_SSH_KEY`,
-`TASKMANAGER_PM77_KNOWN_HOSTS`) to your fork
+After the PM-77 application stack is deployed, add the same four SSH secrets
+(`TASKMANAGER_PM77_SSH_HOST`, `TASKMANAGER_PM77_SSH_USER`,
+`TASKMANAGER_PM77_SSH_KEY`, `TASKMANAGER_PM77_KNOWN_HOSTS`) to your fork
 `6er6avi-spec/lessons-proxy`. Then run `Apply shared proxy config safely`
 from its default branch `main`. It checks the fork remote and clean checkout,
 validates the config in a temporary nginx container, and restarts
