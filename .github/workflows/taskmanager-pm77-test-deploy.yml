@@ -47,7 +47,7 @@ jobs:
               cat > /opt/taskmanager-pm77-test.env
               chmod 600 /opt/taskmanager-pm77-test.env
               if [[ ! -d /opt/taskmanager-pm77-test/.git ]]; then
-                git clone --branch task-77-testing-workflow --single-branch \\
+                git clone --branch task-77-testing-workflow --single-branch \
                   https://github.com/forestjava/lessons.git /opt/taskmanager-pm77-test
               fi
               bash /opt/taskmanager-pm77-test/Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
