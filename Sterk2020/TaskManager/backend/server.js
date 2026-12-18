@@ -53,6 +53,7 @@ function readBody(req) {
 
 function validate(data, isCreate = false) {
   if (isCreate && (!data.title || !String(data.title).trim())) return 'Title is required';
+  if (isCreate && data.status !== undefined && data.status !== 'Новая') return 'Новая задача должна начинаться со статуса «Новая»';
   if (data.title !== undefined && (!String(data.title).trim() || String(data.title).length > 200)) return 'Invalid title';
   if (data.description !== undefined && typeof data.description !== 'string') return 'Invalid description';
   if (data.assignee !== undefined && (typeof data.assignee !== 'string' || data.assignee.length > 150)) return 'Invalid assignee';
@@ -171,6 +172,7 @@ async function updateTask(id, data) {
 
     const updates = { ...data };
     delete updates.status_comment;
+    delete updates.original_assignee;
     const nextAssignee = data.assignee !== undefined ? data.assignee : current.assignee;
     const originalAssignee = current.original_assignee || current.assignee || nextAssignee || null;
     if (!current.original_assignee && originalAssignee) updates.original_assignee = originalAssignee;
