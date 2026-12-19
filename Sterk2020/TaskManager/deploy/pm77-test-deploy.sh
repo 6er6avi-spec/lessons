@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+umask 022
 
 APP_DIR="/opt/taskmanager-pm77-test"
 ENV_FILE="/opt/taskmanager-pm77-test.env"
-REPO_URL="https://github.com/forestjava/lessons.git"
+REPO_URL="https://github.com/6er6avi-spec/lessons.git"
 BRANCH="task-77-testing-workflow"
 COMPOSE_FILE="Sterk2020/TaskManager/docker-compose.pm77-test.yml"
 
@@ -25,7 +26,10 @@ if [[ ! -d "$APP_DIR/.git" ]]; then
 fi
 
 cd "$APP_DIR"
-if [[ "$(git remote get-url origin)" != "$REPO_URL" ]]; then
+CURRENT_ORIGIN="$(git remote get-url origin)"
+if [[ "$CURRENT_ORIGIN" == "https://github.com/forestjava/lessons.git" ]]; then
+  git remote set-url origin "$REPO_URL"
+elif [[ "$CURRENT_ORIGIN" != "$REPO_URL" ]]; then
   echo "Unexpected origin URL; refusing to deploy from this directory." >&2
   exit 1
 fi
