@@ -20,10 +20,11 @@ jobs:
         env:
           KNOWN_HOSTS: ${{ secrets.TASKMANAGER_PM77_KNOWN_HOSTS }}
         run: |
+          set -Eeuo pipefail
           test -n "$KNOWN_HOSTS" || { echo "Missing TASKMANAGER_PM77_KNOWN_HOSTS"; exit 1; }
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: Deploy isolated PM-77 test stack
@@ -34,23 +35,11 @@ jobs:
         run: |
           set -Eeuo pipefail
           test -n "$SSH_HOST" || { echo "Missing TASKMANAGER_PM77_SSH_HOST"; exit 1; }
-          test -n "$SSH_USER" || { echo "Missing TASKMANAGER_PM77_SSH_USER"; exit 1; }
+          test "$SSH_USER" = "blizu-deploy" || { echo "SSH_USER must be blizu-deploy"; exit 1; }
           [[ "$DB_PASSWORD" =~ ^[A-Za-z0-9]{20,}$ ]] || { echo "TASKMANAGER_PM77_TEST_DB_PASSWORD must be at least 20 alphanumeric characters"; exit 1; }
 
-          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" 'bash -s' <<REMOTE
-          set -Eeuo pipefail
-          umask 077
-          if [[ ! -s /opt/taskmanager-pm77-test.env ]]; then
-            printf 'TASKMANAGER_PM77_TEST_DB_PASSWORD=%s\\n' '$DB_PASSWORD' > /opt/taskmanager-pm77-test.env
-          fi
-          chmod 600 /opt/taskmanager-pm77-test.env
-          if [[ -e /opt/taskmanager-pm77-test && ! -d /opt/taskmanager-pm77-test/.git ]]; then
-            echo "Deployment path exists but is not a Git repository; refusing to overwrite it." >&2
-            exit 1
-          fi
-          if [[ ! -d /opt/taskmanager-pm77-test/.git ]]; then
-            git clone --branch task-77-testing-workflow --single-branch \\
-              https://github.com/forestjava/lessons.git /opt/taskmanager-pm77-test
-          fi
-          bash /opt/taskmanager-pm77-test/Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
-          REMOTE
+          printf '%s\\n' "$DB_PASSWORD" | ssh \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$SSH_HOST" \
+            'sudo -n /usr/local/sbin/taskmanager-pm77-test-deploy'
