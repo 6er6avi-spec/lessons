@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
     environment:
       PORT: 3000
-      DB_HOST: db
+      DB_HOST: taskmanager-pm77-test-db
       DB_PORT: 5432
       DB_NAME: taskmanager_pm77_test
       DB_USER: taskmanager_test
