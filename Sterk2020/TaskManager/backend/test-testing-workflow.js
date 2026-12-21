@@ -115,7 +115,39 @@ async function main() {
     assert.equal(result.data[3].assignee, 'Никита');
     assert.equal(result.data[6].tester, 'Валентин');
 
-    console.log('PM-77 integration tests passed: transitions, required tester/comments, original assignee, repeat cycle and history.');
+    result = await api(`${base}/${taskId}/messages`);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.data, [], 'A new task must have an empty discussion');
+
+    result = await api(`${base}/${taskId}/messages`, 'POST', {
+      author_name: 'Андрей',
+      author_role: 'developer',
+      message: 'Исправление готово к повторной проверке'
+    });
+    assert.equal(result.status, 201, JSON.stringify(result.data));
+    assert.equal(result.data.author_name, 'Андрей');
+    assert.equal(result.data.author_role, 'developer');
+
+    result = await api(`${base}/${taskId}/messages`, 'POST', {
+      author_name: 'Никита',
+      author_role: 'tester',
+      message: 'Проверка пройдена'
+    });
+    assert.equal(result.status, 201, JSON.stringify(result.data));
+
+    result = await api(`${base}/${taskId}/messages`);
+    assert.equal(result.status, 200);
+    assert.equal(result.data.length, 2, 'Discussion must retain all messages');
+    assert.equal(result.data[1].message, 'Проверка пройдена');
+
+    result = await api(`${base}/${taskId}/messages`, 'POST', {
+      author_name: 'Андрей',
+      author_role: 'admin',
+      message: 'Invalid role'
+    });
+    assert.equal(result.status, 400, 'Must reject unsupported discussion roles');
+
+    console.log('PM-77 integration tests passed: workflow transitions, repeated testing cycles, history and task discussion.');
   } finally {
     child.kill('SIGTERM');
     await pool.end();
