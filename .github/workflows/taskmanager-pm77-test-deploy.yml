@@ -1,0 +1,61 @@
+name: TaskManager PM-77 isolated test deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taskmanager-pm77-test-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy isolated PM-77 test environment
+    runs-on: ubuntu-latest
+    environment: pm77-test
+    timeout-minutes: 15
+    steps:
+      - name: Validate deployment secrets
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.TASKMANAGER_PM77_SSH_HOST }}
+          SSH_USER: ${{ secrets.TASKMANAGER_PM77_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.TASKMANAGER_PM77_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.TASKMANAGER_PM77_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          for name in SSH_HOST SSH_USER SSH_PRIVATE_KEY SSH_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "Required pm77-test environment secret is missing: $name" >&2
+              exit 1
+            fi
+          done
+
+      - name: Configure restricted SSH client
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.TASKMANAGER_PM77_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.TASKMANAGER_PM77_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/taskmanager_pm77_test
+          chmod 600 ~/.ssh/taskmanager_pm77_test
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Run fixed test-only deployment command
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.TASKMANAGER_PM77_SSH_HOST }}
+          SSH_USER: ${{ secrets.TASKMANAGER_PM77_SSH_USER }}
+        run: |
+          set -Eeuo pipefail
+          ssh -T \
+            -i ~/.ssh/taskmanager_pm77_test \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$SSH_HOST" deploy
