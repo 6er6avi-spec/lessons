@@ -413,6 +413,10 @@ async function refreshCategorySuggestions(project,inputId){
   const response=await fetch(`${API}/categories?project=${encodeURIComponent(project)}`);
   if(!response.ok)throw new Error('Не удалось загрузить категории');
   const categories=await response.json();
+  // Не применяем ответ устаревшего запроса после смены проекта или перерисовки формы.
+  if(document.getElementById(inputId)!==datalist)return;
+  if(inputId==='categorySuggestions' && document.getElementById('project')?.value!==project)return;
+  if(inputId==='filterCategorySuggestions' && currentFilters.project!==project)return;
   datalist.innerHTML=categories.map(category=>`<option value="${esc(category)}"></option>`).join('');
  }catch(error){console.error(error)}
 }
