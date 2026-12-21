@@ -487,6 +487,46 @@ async function loadTasks(){
   list.querySelectorAll('[data-delete-id]').forEach(b=>b.onclick=()=>deleteTask(b.dataset.deleteId));
  }catch(err){showMessage(err.message);document.getElementById('taskList').textContent='Ошибка загрузки списка'}
 }
+async function loadDiscussion(id){
+ const box=document.getElementById('discussionMessages');
+ if(!box)return;
+ try{
+  const response=await fetch(`${API}/${id}/messages`);
+  if(!response.ok)throw new Error('Не удалось загрузить обсуждение');
+  const messages=await response.json();
+  box.innerHTML=messages.length?messages.map(item=>`
+   <article class="task-card">
+    <strong>${esc(item.author_name)}</strong>
+    <span class="pill">${item.author_role==='tester'?'Тестировщик':'Разработчик'}</span>
+    <div class="small">${esc(new Date(item.created_at).toLocaleString('ru-RU'))}</div>
+    <p class="description">${esc(item.message)}</p>
+   </article>`).join(''):'<p>Сообщений пока нет. Начните обсуждение.</p>';
+ }catch(error){box.textContent=error.message}
+ const form=document.getElementById('discussionForm');
+ if(form&&!form.dataset.bound){
+  form.dataset.bound='1';
+  document.getElementById('refreshDiscussion').onclick=()=>loadDiscussion(id);
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();
+   const author_name=document.getElementById('discussionAuthor').value.trim();
+   const author_role=document.getElementById('discussionRole').value;
+   const message=document.getElementById('discussionText').value.trim();
+   const submit=form.querySelector('button[type="submit"]');
+   submit.disabled=true;
+   try{
+    const response=await fetch(`${API}/${id}/messages`,{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({author_name,author_role,message})
+    });
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Не удалось отправить сообщение');
+    document.getElementById('discussionText').value='';
+    await loadDiscussion(id);
+   }catch(error){showMessage(error.message)}
+   finally{submit.disabled=false}
+  });
+ }
+}
 async function loadTask(id){
  showMessage('');pageTitle.textContent='Задача';newTaskButton.style.display='none';formContainer.innerHTML='';
  content.textContent='Загрузка задачи...';
@@ -500,6 +540,20 @@ async function loadTask(id){
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
   <div class="small">Внутренний ID: ${Number(t.id)}</div>
   <div id="statusHistory" class="meta">Загрузка истории статусов...</div>
+  <section id="taskDiscussion" class="task-card">
+    <h3>Обсуждение разработчика и тестировщика</h3>
+    <div id="discussionMessages" class="meta">Загрузка сообщений...</div>
+    <form id="discussionForm">
+      <label for="discussionAuthor">Ваше имя</label>
+      <input id="discussionAuthor" maxlength="100" required placeholder="Как к вам обращаться">
+      <label for="discussionRole">Роль</label>
+      <select id="discussionRole"><option value="developer">Разработчик</option><option value="tester">Тестировщик</option></select>
+      <label for="discussionText">Сообщение</label>
+      <textarea id="discussionText" maxlength="4000" required placeholder="Напишите сообщение по задаче"></textarea>
+      <div class="actions"><button class="primary" type="submit">Отправить</button><button class="back" id="refreshDiscussion" type="button">Обновить</button></div>
+    </form>
+    <p class="small">Имя и роль указываются участником самостоятельно.</p>
+  </section>
   <div class="actions"><button class="edit" id="editButton">Изменить</button><button class="delete" id="deleteButton">Удалить</button></div></article>`;
   document.getElementById('backButton').onclick=()=>navigate('/');
   try{
@@ -509,6 +563,7 @@ async function loadTask(id){
    const historyBox=document.getElementById('statusHistory');
    historyBox.innerHTML='<h3>История статусов</h3>'+(history.length?history.map(h=>`<div class="task-card"><strong>${esc(h.from_status||'Создана')} → ${esc(h.to_status)}</strong><br><span class="small">${esc(new Date(h.created_at).toLocaleString('ru-RU'))}</span>${h.tester?`<br>Тестировщик: ${esc(h.tester)}`:''}${h.assignee?`<br>Исполнитель: ${esc(h.assignee)}`:''}${h.comment?`<p class="description">${esc(h.comment)}</p>`:''}</div>`).join(''):'<p>Переходов статусов пока нет.</p>');
   }catch(err){document.getElementById('statusHistory').textContent=err.message}
+  await loadDiscussion(id);
   document.getElementById('editButton').onclick=()=>showForm(t);
   document.getElementById('deleteButton').onclick=()=>deleteTask(id);
  }catch(err){showMessage(err.message);content.innerHTML='<button class="back" id="backButton">← Назад</button>';document.getElementById('backButton').onclick=()=>navigate('/')}
