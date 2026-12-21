@@ -227,6 +227,16 @@ const server = http.createServer(async (req, res) => {
     const parts = url.pathname.split('/').filter(Boolean);
     if (parts[0] !== 'api' || parts[1] !== 'tasks') return send(res, 404, { error: 'Not found' });
 
+    if (req.method === 'GET' && parts.length === 3 && parts[2] === 'categories') {
+      const project = url.searchParams.get('project');
+      if (!project || !PROJECTS.includes(project)) return send(res, 200, []);
+      const result = await pool.query(
+        "SELECT DISTINCT category FROM tasks WHERE project = $1 AND category IS NOT NULL AND BTRIM(category) <> '' ORDER BY LOWER(category), category",
+        [project]
+      );
+      return send(res, 200, result.rows.map(row => row.category));
+    }
+
     if (req.method === 'GET' && parts.length === 2) {
       const filters = ['key', 'project', 'stage', 'category', 'complexity', 'priority', 'currency', 'status', 'assignee', 'has_blocker'];
       const conditions = [];
