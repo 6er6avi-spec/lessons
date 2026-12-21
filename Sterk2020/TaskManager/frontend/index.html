@@ -342,7 +342,7 @@ function showForm(task=null){
  <div><label>Проект</label><select id="project">${options(PROJECTS,t.project,'Без проекта')}</select></div>
  <div><label>Ключ задачи</label><input id="key" value="${esc(t.key||'')}" placeholder="Автоматически при выборе проекта"></div>
  <div><label>Этап</label><select id="stage">${options(STAGES,t.stage)}</select></div>
- <div><label>Категория</label><input id="category" maxlength="200" value="${esc(t.category||'')}" placeholder="Категория"></div>
+ <div><label>Категория</label><input id="category" list="categorySuggestions" maxlength="200" value="${esc(t.category||'')}" placeholder="Введите или выберите категорию"><datalist id="categorySuggestions"></datalist></div>
  <div><label>Сложность (SP)</label><select id="complexity">${options(COMPLEXITIES,t.complexity)}</select></div>
  <div><label>Приоритет</label><select id="priority">${options(PRIORITIES,t.priority)}</select></div>
  <div><label>Цена (USDT)</label><input id="price" type="number" min="0" step="0.01" value="${esc(t.price??0)}"></div>
@@ -363,7 +363,9 @@ function showForm(task=null){
   const key=document.getElementById('key');
   key.value='';
   key.placeholder=e.target.value?`Автоматически: ${e.target.value}-номер`:'Автоматически при выборе проекта';
+  refreshCategorySuggestions(e.target.value,'categorySuggestions');
  });
+ if(t.project)refreshCategorySuggestions(t.project,'categorySuggestions');
  form.addEventListener('submit',async e=>{
   e.preventDefault();showMessage('');
   const id=document.getElementById('taskId').value;
@@ -402,6 +404,18 @@ function showForm(task=null){
  });
  formContainer.scrollIntoView({behavior:'smooth'});
 }
+async function refreshCategorySuggestions(project,inputId){
+ const datalist=document.getElementById(inputId);
+ if(!datalist)return;
+ datalist.innerHTML='';
+ if(!project)return;
+ try{
+  const response=await fetch(`${API}/categories?project=${encodeURIComponent(project)}`);
+  if(!response.ok)throw new Error('Не удалось загрузить категории');
+  const categories=await response.json();
+  datalist.innerHTML=categories.map(category=>`<option value="${esc(category)}"></option>`).join('');
+ }catch(error){console.error(error)}
+}
 function renderFilters(){
  return `<section class="filters">
  <div class="tabs">
@@ -413,13 +427,14 @@ function renderFilters(){
  <div><label>Этап</label><select id="filterStage">${options(STAGES,currentFilters.stage,'Все этапы')}</select></div>
  <div><label>Приоритет</label><select id="filterPriority">${options(PRIORITIES,currentFilters.priority,'Все приоритеты')}</select></div>
  <div><label>Статус</label><select id="filterStatus">${options(STATUSES,currentFilters.status,'Все статусы')}</select></div>
- <div><label>Категория</label><input id="filterCategory" value="${esc(currentFilters.category||'')}" placeholder="Категория"></div>
+ <div><label>Категория</label><input id="filterCategory" list="filterCategorySuggestions" value="${esc(currentFilters.category||'')}" placeholder="Категория"><datalist id="filterCategorySuggestions"></datalist></div>
  <div><label><input type="checkbox" id="filterBlockers" ${currentFilters.has_blocker==='true'?'checked':''}> Только с блокерами</label></div>
  </div>
  <div class="actions"><button id="applyFilters" class="primary" type="button">Применить фильтры</button><button id="resetFilters" class="back" type="button">Сбросить</button></div>
  </section>`;
 }
 function bindFilters(){
+ refreshCategorySuggestions(currentFilters.project,'filterCategorySuggestions');
  content.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{
   currentFilters.project=b.dataset.project;loadTasks();
  });
