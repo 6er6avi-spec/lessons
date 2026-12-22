@@ -83,8 +83,21 @@ jobs:
           test "$status" = "200"
           curl --fail --silent "$api/66/relations" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{if(JSON.parse(s).length!==0)process.exit(1)})"
           curl --fail --silent "$api/69/relations" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{if(JSON.parse(s).length!==0)process.exit(1)})"
-      - name: Validate backend syntax
-        run: node --check Sterk2020/TaskManager/backend/server.js
+          status=$(curl --silent --output /tmp/add-by-key.json --write-out '%{http_code}' -H 'Content-Type: application/json' -d '{"task":"TT-69"}' "$api/66/relations")
+          test "$status" = "201"
+          status=$(curl --silent --output /tmp/delete-by-key.json --write-out '%{http_code}' -X DELETE "$api/66/relations/69")
+          test "$status" = "200"
+      - name: Validate backend and frontend JavaScript syntax
+        run: |
+          node --check Sterk2020/TaskManager/backend/server.js
+          node <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const html = fs.readFileSync('Sterk2020/TaskManager/frontend/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline scripts found');
+          scripts.forEach((match, index) => new vm.Script(match[1], { filename: 'inline-' + index + '.js' }));
+          NODE
       - name: Build application images
         run: |
           docker build -t taskmanager-tt14-backend Sterk2020/TaskManager/backend
