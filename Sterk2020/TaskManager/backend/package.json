@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test:assignee": "node --test tests/assignee-options.test.js"
+    "test:assignee": "node --test tests/assignee-options.test.js",
+    "test:task-keys": "node --test tests/task-keys.test.js"
   },
   "dependencies": {
     "busboy": "^1.6.0",
