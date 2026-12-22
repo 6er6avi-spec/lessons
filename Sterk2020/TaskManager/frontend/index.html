@@ -568,7 +568,6 @@ function showForm(task=null){
    blocker_description:document.getElementById('blocker_description').value.trim()
   };
   if(!data.title){showMessage('Введите название');return}
-  if(data.key&&!data.project){showMessage('Для ключа необходимо выбрать проект');return}
   try{
    const r=await fetch(id?`${API}/${id}`:API,{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
    const result=await r.json();
