@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const htmlPath = path.join(__dirname, '../../frontend/index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
-const match = html.match(/function assigneeOptions\\(current\\)\\s*\\{[\\s\\S]*?\\n\\}/);
+const match = html.match(/function assigneeOptions\(current\)\s*\{[\s\S]*?\n\}/);
 assert.ok(match, 'assigneeOptions must exist in the task form');
 const assigneeOptions = vm.runInNewContext('(' + match[0] + ')');
 
