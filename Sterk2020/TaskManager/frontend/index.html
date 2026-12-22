@@ -359,6 +359,12 @@ function showForm(task=null){
  <label><input type="checkbox" id="has_blocker" ${t.has_blocker ? "checked" : ""}> Есть блокер</label>
  <label>Описание блокера</label>
  <textarea id="blocker_description" placeholder="Что мешает выполнению задачи?">${esc(t.blocker_description||"")}</textarea>
+ <section class="attachments-section">
+  <h3>Вложения</h3>
+  <label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label>
+  <input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+  <div id="attachmentList" class="attachment-list">${task?'Загрузка вложений...':'Сначала сохраните задачу — файлы загрузятся после сохранения.'}</div>
+ </section>
  <div class="actions">
  <button class="primary" type="submit">Сохранить</button>
  <button class="back" id="cancelForm" type="button">Отмена</button>
@@ -375,6 +381,7 @@ function showForm(task=null){
  form.addEventListener('submit',async e=>{
   e.preventDefault();showMessage('');
   const id=document.getElementById('taskId').value;
+  const selectedFiles=Array.from(document.getElementById('attachmentInput')?.files||[]);
   const price=Number(document.getElementById('price').value);
   if(!Number.isFinite(price)||price<0){showMessage('Цена должна быть неотрицательной');return}
   const project=document.getElementById('project').value;
@@ -404,10 +411,16 @@ function showForm(task=null){
    const r=await fetch(id?`${API}/${id}`:API,{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
    const result=await r.json();
    if(!r.ok)throw new Error(result.error||'Не удалось сохранить задачу');
+   const savedTaskId=Number(id||result.id);
    formContainer.innerHTML='';
+   if(selectedFiles.length){
+    try{await uploadFiles(savedTaskId,selectedFiles)}
+    catch(uploadError){showMessage('Задача сохранена, но не все файлы загружены: '+uploadError.message)}
+   }
    await navigate(id?`/tasks/${id}`:'/');
   }catch(err){showMessage(err.message)}
  });
+ if(t.id)loadAttachments(t.id);
  formContainer.scrollIntoView({behavior:'smooth'});
 }
 async function refreshCategorySuggestions(project,inputId){
@@ -586,17 +599,21 @@ async function loadAttachments(taskId){
   });
  }catch(error){box.textContent=error.message}
 }
+async function uploadFiles(taskId,files){
+ for(const file of files){
+  const data=new FormData();data.append('file',file);
+  const response=await fetch(API+'/'+taskId+'/attachments',{method:'POST',body:data});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||('Не удалось загрузить '+file.name));
+ }
+ if(document.getElementById('attachmentList'))await loadAttachments(taskId);
+}
 async function uploadAttachments(taskId,input){
  const files=Array.from(input.files||[]);
  if(!files.length)return;
  try{
-  for(const file of files){
-   const data=new FormData();data.append('file',file);
-   const response=await fetch(API+'/'+taskId+'/attachments',{method:'POST',body:data});
-   const result=await response.json();
-   if(!response.ok)throw new Error(result.error||'Не удалось загрузить файл');
-  }
-  showMessage('Вложения загружены');await loadAttachments(taskId);
+  await uploadFiles(taskId,files);
+  showMessage('Вложения загружены');
  }catch(error){showMessage(error.message)}
  finally{input.value=''}
 }
