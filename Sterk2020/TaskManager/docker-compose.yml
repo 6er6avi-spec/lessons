@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: taskmanager
       POSTGRES_USER: taskuser
-      POSTGRES_PASSWORD: taskpass
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the local .env file}
     volumes:
       - taskmanager_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -27,7 +27,7 @@ services:
       DB_PORT: 5432
       DB_NAME: taskmanager
       DB_USER: taskuser
-      DB_PASSWORD: taskpass
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the local .env file}
       UPLOAD_DIR: /app/uploads
     depends_on:
       taskmanager-db:
