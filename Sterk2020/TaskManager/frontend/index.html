@@ -512,7 +512,7 @@ function showForm(task=null){
  <textarea id="description">${esc(t.description||'')}</textarea>
  <div class="form-grid">
  <div><label>Проект</label><select id="project">${options(PROJECTS,t.project,'Без проекта')}</select></div>
- <div><label>Ключ задачи</label><input id="key" value="${esc(t.key||'')}" placeholder="Автоматически при выборе проекта"></div>
+ <div><label>Номер карточки</label><input value="${esc(t.key||'Формируется автоматически после сохранения')}" readonly></div>
  <div><label>Этап</label><select id="stage">${options(STAGES,t.stage)}</select></div>
  <div><label>Категория</label><input id="category" list="categorySuggestions" maxlength="200" value="${esc(t.category||'')}" placeholder="Введите или выберите категорию"><datalist id="categorySuggestions"></datalist></div>
  <div><label>Сложность (SP)</label><select id="complexity">${options(COMPLEXITIES,t.complexity)}</select></div>
@@ -538,9 +538,7 @@ function showForm(task=null){
  const form=document.getElementById('taskForm');
  document.getElementById('cancelForm').onclick=()=>formContainer.innerHTML='';
  document.getElementById('project').addEventListener('change',e=>{
-  const key=document.getElementById('key');
-  key.value='';
-  key.placeholder=e.target.value?`Автоматически: ${e.target.value}-номер`:'Автоматически при выборе проекта';
+  // Номер карточки формируется сервером из кода проекта и внутреннего ID.
   refreshCategorySuggestions(e.target.value,'categorySuggestions');
  });
  if(t.project)refreshCategorySuggestions(t.project,'categorySuggestions');
@@ -551,7 +549,6 @@ function showForm(task=null){
   const price=Number(document.getElementById('price').value);
   if(!Number.isFinite(price)||price<0){showMessage('Цена должна быть неотрицательной');return}
   const project=document.getElementById('project').value;
-  const key=document.getElementById('key').value.trim();
   const complexity=document.getElementById('complexity').value;
   const data={
    title:document.getElementById('title').value.trim(),
@@ -570,9 +567,7 @@ function showForm(task=null){
    has_blocker:document.getElementById('has_blocker').checked,
    blocker_description:document.getElementById('blocker_description').value.trim()
   };
-  if(key)data.key=key;
   if(!data.title){showMessage('Введите название');return}
-  if(data.key&&!data.project){showMessage('Для ключа необходимо выбрать проект');return}
   try{
    const r=await fetch(id?`${API}/${id}`:API,{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
    const result=await r.json();
@@ -640,7 +635,7 @@ function bindFilters(){
 }
 function taskMeta(t){
  return `<div class="meta">
- ${t.key?`<strong>${esc(t.key)}</strong><br>`:''}
+ ${t.key?`<strong>Номер карточки: ${esc(t.key)}</strong><br>`:''}
  Проект: ${esc(t.project||'—')} · Этап: ${esc(t.stage||'—')}<br>
  Категория: ${esc(t.category||'—')} · Сложность: ${t.complexity?esc(t.complexity)+' SP':'—'}<br>
  Приоритет: ${t.priority?`<span class="pill ${priorityClass(t.priority)}">${esc(t.priority)}</span>`:'—'}<br>
@@ -869,7 +864,7 @@ async function refreshRelations(id){
    <div class="related-row">
     <div>
      <a href="/tasks/${Number(task.id)}" data-related-task-link>${task.key?`${esc(task.key)} · `:''}${esc(task.title)}</a>
-     <span class="small">Задача #${Number(task.id)} · ${esc(task.status||'')}</span>
+     <span class="small">Внутренний ID: ${Number(task.id)} · ${esc(task.status||'')}</span>
     </div>
     <button class="back" type="button" data-remove-relation="${Number(task.id)}">Убрать</button>
    </div>`).join(''):'<div class="small">Связанных задач пока нет</div>';
