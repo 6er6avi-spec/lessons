@@ -308,7 +308,8 @@ body {
 
 /* Новые задачи остаются белыми; карточки остальных статусов приглушены. */
 .dim-card {
-  opacity: .78;
+  /* Затемняем только фон: прозрачность карточки ухудшает контраст текста. */
+  opacity: 1;
   background: #1f2937;
   color: #f9fafb;
   border: 1px solid #374151;
@@ -319,6 +320,10 @@ body {
 .dim-card .description,
 .dim-card .small {
   color: #e5e7eb;
+}
+
+.dim-card .task-link {
+  color: #93c5fd;
 }
 
 .task-card h3 {
