@@ -29,6 +29,9 @@ services:
       DB_NAME: taskmanager_pm77_test
       DB_USER: taskmanager_test
       DB_PASSWORD: ${TASKMANAGER_PM77_TEST_DB_PASSWORD:?Set TASKMANAGER_PM77_TEST_DB_PASSWORD in /opt/taskmanager-pm77-test.env}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - taskmanager_pm77_test_uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -54,6 +57,8 @@ services:
 volumes:
   taskmanager_pm77_test_data:
     name: taskmanager_pm77_test_data
+  taskmanager_pm77_test_uploads:
+    name: taskmanager_pm77_test_uploads
 
 networks:
   internal:
