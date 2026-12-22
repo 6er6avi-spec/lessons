@@ -43,7 +43,11 @@ async function main() {
 
   const child = spawn(process.execPath, ['server.js'], {
     cwd: backendDir,
-    env: { ...process.env, PORT: String(port) },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      UPLOAD_DIR: process.env.UPLOAD_DIR || path.join(require('node:os').tmpdir(), 'taskmanager-pm77-test-uploads')
+    },
     stdio: 'inherit'
   });
 
