@@ -72,5 +72,7 @@ jobs:
           node-version: 22
       - name: Install backend dependencies
         run: npm install --prefix Sterk2020/TaskManager/backend --no-package-lock --no-audit --no-fund
+      - name: Test task key formatting
+        run: npm run test:task-keys --prefix Sterk2020/TaskManager/backend
       - name: Test PM-77 workflow against disposable PostgreSQL
         run: node Sterk2020/TaskManager/backend/test-testing-workflow.js
