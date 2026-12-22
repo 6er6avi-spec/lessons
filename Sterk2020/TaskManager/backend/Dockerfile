@@ -6,6 +6,8 @@ COPY package*.json ./
 RUN npm install --omit=dev
 
 COPY server.js ./
+COPY attachments.js ./
+COPY task-keys.js ./
 COPY migrations ./migrations
 
 EXPOSE 3000

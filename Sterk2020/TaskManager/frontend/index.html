@@ -32,6 +32,12 @@ label{font-size:13px;font-weight:bold}
 .task-card h3{margin:0 0 8px;overflow-wrap:anywhere}
 .task-link{color:#1d4ed8;text-decoration:none}
 .description{color:#333333;white-space:pre-wrap;overflow-wrap:anywhere}
+.attachment-list{display:grid;gap:10px;margin-top:12px}
+.attachment-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid #e2e8f0;border-radius:8px}
+.attachment-preview{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#f1f5f9}
+.attachment-name{flex:1;min-width:150px;overflow-wrap:anywhere}
+.attachment-actions{display:flex;gap:8px;flex-wrap:wrap}
+.attachment-actions a{display:inline-flex;align-items:center;padding:8px 10px;border-radius:7px;background:#e0eaff;color:#1d4ed8;text-decoration:none;font-size:14px}
 .meta{font-size:14px;line-height:1.8;color:#333333;margin:10px 0}
 .pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#e0e7ff;color:#3730a3;font-size:12px;margin:2px}
 .priority-critical{background:#fee2e2;color:#991b1b}
@@ -284,6 +290,167 @@ label:has(#has_blocker) {
   flex: 0 0 20px;
 }
 
+
+
+/* PR #23: readability, contrast and mobile interaction improvements.
+   Existing compact card layout and responsive grid rules are intentionally preserved. */
+:root {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  color: #172033;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* Новые задачи остаются белыми; карточки остальных статусов приглушены. */
+.dim-card {
+  /* Затемняем только фон: прозрачность карточки ухудшает контраст текста. */
+  opacity: 1;
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid #374151;
+  border-left: 5px solid #6b7280;
+}
+
+.dim-card .meta,
+.dim-card .description,
+.dim-card .small {
+  color: #e5e7eb;
+}
+
+.dim-card .task-link {
+  color: #93c5fd;
+}
+
+.task-card h3 {
+  font-size: 20px;
+  line-height: 1.45;
+}
+
+.task-card .meta,
+.meta {
+  color: #334155;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.description {
+  color: #1f2937;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.small {
+  color: #475569;
+  font-size: 14px;
+}
+
+label {
+  color: #1e293b;
+  line-height: 1.45;
+}
+
+input,
+textarea,
+select {
+  color: #172033;
+  border-color: #b8c4d4;
+  min-height: 48px;
+}
+
+textarea {
+  min-height: 112px;
+}
+
+button {
+  min-height: 46px;
+  font-weight: 600;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.pill {
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+#message {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (max-width: 650px) {
+  body {
+    font-size: 17px;
+  }
+
+  h1 {
+    font-size: 26px;
+  }
+
+  h2 {
+    font-size: 22px;
+  }
+
+  .task-card h3 {
+    font-size: 20px;
+    line-height: 1.45;
+  }
+
+  .task-card .meta,
+  .meta {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .description {
+    font-size: 17px;
+    line-height: 1.65;
+  }
+
+  .tabs button {
+    flex: 1 1 calc(50% - 8px);
+  }
+
+  .actions button {
+    flex: 1 1 calc(50% - 9px);
+    min-height: 48px;
+  }
+
+  .task-top {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.related-section{margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0}
+.related-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f5}
+.related-row a{color:#1d4ed8;text-decoration:none;font-weight:bold;overflow-wrap:anywhere}
+.related-row .small{display:block}
+.related-add{margin-top:14px}
+.related-input-row{display:flex;gap:8px;align-items:center}
+.related-input-row input{flex:1;min-width:0;margin:6px 0}
+.related-input-row button{flex:0 0 auto}
+@media(max-width:520px){.related-input-row{align-items:stretch;flex-direction:column}.related-input-row button{width:100%}.related-row{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -328,6 +495,11 @@ function priorityRank(p){
 function options(values,selected,emptyLabel='Не выбрано'){
  return `<option value="">${emptyLabel}</option>`+values.map(v=>`<option value="${esc(v)}" ${String(v)===String(selected??'')?'selected':''}>${esc(v)}</option>`).join('');
 }
+// Keep unassigned tasks unassigned and preserve names outside the standard team list.
+function assigneeOptions(current){
+ const people=['Андрей','Никита','Михаил','Артём','Валентин'];
+ return current&&!people.includes(current)?[...people,current]:people;
+}
 function showForm(task=null){
  const t=task||{};
  formContainer.innerHTML=`
@@ -340,19 +512,25 @@ function showForm(task=null){
  <textarea id="description">${esc(t.description||'')}</textarea>
  <div class="form-grid">
  <div><label>Проект</label><select id="project">${options(PROJECTS,t.project,'Без проекта')}</select></div>
- <div><label>Ключ задачи</label><input id="key" value="${esc(t.key||'')}" placeholder="Автоматически при выборе проекта"></div>
+ <div><label>Номер карточки</label><input value="${esc(t.key||'Формируется автоматически после сохранения')}" readonly></div>
  <div><label>Этап</label><select id="stage">${options(STAGES,t.stage)}</select></div>
- <div><label>Категория</label><input id="category" maxlength="200" value="${esc(t.category||'')}" placeholder="Категория"></div>
+ <div><label>Категория</label><input id="category" list="categorySuggestions" maxlength="200" value="${esc(t.category||'')}" placeholder="Введите или выберите категорию"><datalist id="categorySuggestions"></datalist></div>
  <div><label>Сложность (SP)</label><select id="complexity">${options(COMPLEXITIES,t.complexity)}</select></div>
  <div><label>Приоритет</label><select id="priority">${options(PRIORITIES,t.priority)}</select></div>
  <div><label>Цена (USDT)</label><input id="price" type="number" min="0" step="0.01" value="${esc(t.price??0)}"></div>
- <div><label>Исполнитель</label><select id="assignee">${options(['Андрей','Никита','Михаил','Артём','Валентин'],t.assignee||'Андрей','Не назначен')}</select></div>
+ <div><label>Исполнитель</label><select id="assignee">${options(assigneeOptions(t.assignee),t.assignee,'Не назначен')}</select></div>
  <div><label>Статус</label><select id="status">${options(STATUSES,t.status||'Новая','Выберите статус')}</select></div>
  <div><label>Тестировщик (при начале проверки)</label><select id="tester">${options(['Андрей','Никита','Михаил','Артём','Валентин'],t.tester||'','Выберите тестировщика')}</select></div>
  <div style="grid-column:1/-1"><label>Комментарий к переходу / замечания тестирования</label><textarea id="status_comment" maxlength="4000" placeholder="Обязателен при возврате на исправление"></textarea></div>
  <label><input type="checkbox" id="has_blocker" ${t.has_blocker ? "checked" : ""}> Есть блокер</label>
  <label>Описание блокера</label>
  <textarea id="blocker_description" placeholder="Что мешает выполнению задачи?">${esc(t.blocker_description||"")}</textarea>
+ <section class="attachments-section">
+  <h3>Вложения</h3>
+  <label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label>
+  <input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+  <div id="attachmentList" class="attachment-list">${task?'Загрузка вложений...':'Сначала сохраните задачу — файлы загрузятся после сохранения.'}</div>
+ </section>
  <div class="actions">
  <button class="primary" type="submit">Сохранить</button>
  <button class="back" id="cancelForm" type="button">Отмена</button>
@@ -360,17 +538,17 @@ function showForm(task=null){
  const form=document.getElementById('taskForm');
  document.getElementById('cancelForm').onclick=()=>formContainer.innerHTML='';
  document.getElementById('project').addEventListener('change',e=>{
-  const key=document.getElementById('key');
-  key.value='';
-  key.placeholder=e.target.value?`Автоматически: ${e.target.value}-номер`:'Автоматически при выборе проекта';
+  // Номер карточки формируется сервером из кода проекта и внутреннего ID.
+  refreshCategorySuggestions(e.target.value,'categorySuggestions');
  });
+ if(t.project)refreshCategorySuggestions(t.project,'categorySuggestions');
  form.addEventListener('submit',async e=>{
   e.preventDefault();showMessage('');
   const id=document.getElementById('taskId').value;
+  const selectedFiles=Array.from(document.getElementById('attachmentInput')?.files||[]);
   const price=Number(document.getElementById('price').value);
   if(!Number.isFinite(price)||price<0){showMessage('Цена должна быть неотрицательной');return}
   const project=document.getElementById('project').value;
-  const key=document.getElementById('key').value.trim();
   const complexity=document.getElementById('complexity').value;
   const data={
    title:document.getElementById('title').value.trim(),
@@ -389,18 +567,38 @@ function showForm(task=null){
    has_blocker:document.getElementById('has_blocker').checked,
    blocker_description:document.getElementById('blocker_description').value.trim()
   };
-  if(key)data.key=key;
   if(!data.title){showMessage('Введите название');return}
-  if(data.key&&!data.project){showMessage('Для ключа необходимо выбрать проект');return}
   try{
    const r=await fetch(id?`${API}/${id}`:API,{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
    const result=await r.json();
    if(!r.ok)throw new Error(result.error||'Не удалось сохранить задачу');
+   const savedTaskId=Number(id||result.id);
    formContainer.innerHTML='';
+   if(selectedFiles.length){
+    try{await uploadFiles(savedTaskId,selectedFiles)}
+    catch(uploadError){showMessage('Задача сохранена, но не все файлы загружены: '+uploadError.message)}
+   }
    await navigate(id?`/tasks/${id}`:'/');
   }catch(err){showMessage(err.message)}
  });
+ if(t.id)loadAttachments(t.id);
  formContainer.scrollIntoView({behavior:'smooth'});
+}
+async function refreshCategorySuggestions(project,inputId){
+ const datalist=document.getElementById(inputId);
+ if(!datalist)return;
+ datalist.innerHTML='';
+ if(!project)return;
+ try{
+  const response=await fetch(`${API}/categories?project=${encodeURIComponent(project)}`);
+  if(!response.ok)throw new Error('Не удалось загрузить категории');
+  const categories=await response.json();
+  // Не применяем ответ устаревшего запроса после смены проекта или перерисовки формы.
+  if(document.getElementById(inputId)!==datalist)return;
+  if(inputId==='categorySuggestions' && document.getElementById('project')?.value!==project)return;
+  if(inputId==='filterCategorySuggestions' && currentFilters.project!==project)return;
+  datalist.innerHTML=categories.map(category=>`<option value="${esc(category)}"></option>`).join('');
+ }catch(error){console.error(error)}
 }
 function renderFilters(){
  return `<section class="filters">
@@ -413,13 +611,14 @@ function renderFilters(){
  <div><label>Этап</label><select id="filterStage">${options(STAGES,currentFilters.stage,'Все этапы')}</select></div>
  <div><label>Приоритет</label><select id="filterPriority">${options(PRIORITIES,currentFilters.priority,'Все приоритеты')}</select></div>
  <div><label>Статус</label><select id="filterStatus">${options(STATUSES,currentFilters.status,'Все статусы')}</select></div>
- <div><label>Категория</label><input id="filterCategory" value="${esc(currentFilters.category||'')}" placeholder="Категория"></div>
+ <div><label>Категория</label><input id="filterCategory" list="filterCategorySuggestions" value="${esc(currentFilters.category||'')}" placeholder="Категория"><datalist id="filterCategorySuggestions"></datalist></div>
  <div><label><input type="checkbox" id="filterBlockers" ${currentFilters.has_blocker==='true'?'checked':''}> Только с блокерами</label></div>
  </div>
  <div class="actions"><button id="applyFilters" class="primary" type="button">Применить фильтры</button><button id="resetFilters" class="back" type="button">Сбросить</button></div>
  </section>`;
 }
 function bindFilters(){
+ refreshCategorySuggestions(currentFilters.project,'filterCategorySuggestions');
  content.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{
   currentFilters.project=b.dataset.project;loadTasks();
  });
@@ -436,7 +635,7 @@ function bindFilters(){
 }
 function taskMeta(t){
  return `<div class="meta">
- ${t.key?`<strong>${esc(t.key)}</strong><br>`:''}
+ ${t.key?`<strong>Номер карточки: ${esc(t.key)}</strong><br>`:''}
  Проект: ${esc(t.project||'—')} · Этап: ${esc(t.stage||'—')}<br>
  Категория: ${esc(t.category||'—')} · Сложность: ${t.complexity?esc(t.complexity)+' SP':'—'}<br>
  Приоритет: ${t.priority?`<span class="pill ${priorityClass(t.priority)}">${esc(t.priority)}</span>`:'—'}<br>
@@ -446,8 +645,9 @@ function taskMeta(t){
  </div>`;
 }
 function card(t){
- const free=!t.assignee&&t.status==='Новая';
- const dim=!free;
+ const isNew=t.status==='Новая';
+ const free=!t.assignee&&isNew;
+ const dim=!isNew;
  return `<article class="task-card ${free?'free-card':''} ${dim?'dim-card':''}">
  <div class="task-top">
  <h3><a class="task-link" href="/tasks/${Number(t.id)}" data-task-id="${Number(t.id)}">${t.key?esc(t.key)+' · ':''}${esc(t.title)}</a></h3>
@@ -527,6 +727,59 @@ async function loadDiscussion(id){
   });
  }
 }
+
+function formatBytes(value){
+ const n=Number(value)||0;
+ if(n<1024)return n+' Б';
+ if(n<1024*1024)return (n/1024).toFixed(1)+' КБ';
+ return (n/(1024*1024)).toFixed(1)+' МБ';
+}
+async function loadAttachments(taskId){
+ const box=document.getElementById('attachmentList');
+ if(!box)return;
+ box.textContent='Загрузка вложений...';
+ try{
+  const r=await fetch(API+'/'+taskId+'/attachments');
+  const items=await r.json();
+  if(!r.ok)throw new Error(items.error||'Не удалось загрузить вложения');
+  box.innerHTML=items.length?items.map(item=>{
+   const base=API+'/'+taskId+'/attachments/'+Number(item.id);
+   const image=String(item.mime_type||'').startsWith('image/');
+   const preview=image?'<a href="'+base+'/file" target="_blank" rel="noopener"><img class="attachment-preview" src="'+base+'/file" alt="'+esc(item.original_name)+'" loading="lazy"></a>':'<div class="attachment-preview" style="display:grid;place-items:center">PDF</div>';
+   return '<div class="attachment-item">'+preview+'<div class="attachment-name"><strong>'+esc(item.original_name)+'</strong><div class="small">'+formatBytes(item.size_bytes)+' · '+new Date(item.created_at).toLocaleString()+'</div></div><div class="attachment-actions"><a href="'+base+'/download">Скачать</a><button class="delete" type="button" data-attachment-id="'+Number(item.id)+'">Удалить</button></div></div>';
+  }).join(''):'<div class="small">Вложений пока нет.</div>';
+  box.querySelectorAll('[data-attachment-id]').forEach(button=>{
+   button.onclick=async()=>{
+    if(!confirm('Удалить вложение?'))return;
+    try{
+     const response=await fetch(API+'/'+taskId+'/attachments/'+button.dataset.attachmentId,{method:'DELETE'});
+     const result=await response.json();
+     if(!response.ok)throw new Error(result.error||'Не удалось удалить файл');
+     await loadAttachments(taskId);
+    }catch(error){showMessage(error.message)}
+   };
+  });
+ }catch(error){box.textContent=error.message}
+}
+async function uploadFiles(taskId,files){
+ for(const file of files){
+  const data=new FormData();data.append('file',file);
+  const response=await fetch(API+'/'+taskId+'/attachments',{method:'POST',body:data});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||('Не удалось загрузить '+file.name));
+ }
+ if(document.getElementById('attachmentList'))await loadAttachments(taskId);
+}
+async function uploadAttachments(taskId,input){
+ const files=Array.from(input.files||[]);
+ if(!files.length)return;
+ try{
+  await uploadFiles(taskId,files);
+  showMessage('Вложения загружены');
+ }catch(error){showMessage(error.message)}
+ finally{input.value=''}
+}
+
 async function loadTask(id){
  showMessage('');pageTitle.textContent='Задача';newTaskButton.style.display='none';formContainer.innerHTML='';
  content.textContent='Загрузка задачи...';
@@ -538,7 +791,19 @@ async function loadTask(id){
   content.innerHTML=`<button class="back" id="backButton">← Назад к задачам</button>
   <article class="detail"><div class="task-top"><h2>${esc(t.title)}</h2><span class="pill">${esc(t.status)}</span></div>
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
+  <section class="attachments-section"><h3>Вложения</h3><label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label><input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple><div id="attachmentList" class="attachment-list">Загрузка вложений...</div></section>
   <div class="small">Внутренний ID: ${Number(t.id)}</div>
+  <section class="related-section">
+   <h3>Связанные задачи</h3>
+   <div id="relatedTasksList">Загрузка связей...</div>
+   <div class="related-add">
+    <label for="relatedTaskInput">Добавить задачу по ID или ключу</label>
+    <div class="related-input-row">
+     <input id="relatedTaskInput" type="text" maxlength="100" placeholder="Например: 69 или TT-14">
+     <button class="primary" id="addRelationButton" type="button">Добавить связь</button>
+    </div>
+   </div>
+  </section>
   <div id="statusHistory" class="meta">Загрузка истории статусов...</div>
   <section id="taskDiscussion" class="task-card">
     <h3>Обсуждение разработчика и тестировщика</h3>
@@ -566,7 +831,57 @@ async function loadTask(id){
   await loadDiscussion(id);
   document.getElementById('editButton').onclick=()=>showForm(t);
   document.getElementById('deleteButton').onclick=()=>deleteTask(id);
+  const attachmentInput=document.getElementById('attachmentInput');
+  attachmentInput.addEventListener('change',()=>uploadAttachments(id,attachmentInput));
+  loadAttachments(id);
+  document.getElementById('addRelationButton').onclick=async()=>{
+   const input=document.getElementById('relatedTaskInput');
+   const reference=input.value.trim();
+   if(!reference){showMessage('Введите ID или ключ задачи');return}
+   const button=document.getElementById('addRelationButton');
+   button.disabled=true;
+   try{
+    const response=await fetch(`${API}/${id}/relations`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:reference})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Не удалось добавить связь');
+    input.value='';
+    showMessage('Связь добавлена');
+    await refreshRelations(id);
+   }catch(error){showMessage(error.message)}
+   finally{button.disabled=false}
+  };
+  await refreshRelations(id);
  }catch(err){showMessage(err.message);content.innerHTML='<button class="back" id="backButton">← Назад</button>';document.getElementById('backButton').onclick=()=>navigate('/')}
+}
+async function refreshRelations(id){
+ const list=document.getElementById('relatedTasksList');
+ if(!list)return;
+ try{
+  const response=await fetch(`${API}/${id}/relations`);
+  const tasks=await response.json();
+  if(!response.ok)throw new Error(tasks.error||'Не удалось загрузить связи');
+  list.innerHTML=tasks.length?tasks.map(task=>`
+   <div class="related-row">
+    <div>
+     <a href="/tasks/${Number(task.id)}" data-related-task-link>${task.key?`${esc(task.key)} · `:''}${esc(task.title)}</a>
+     <span class="small">Внутренний ID: ${Number(task.id)} · ${esc(task.status||'')}</span>
+    </div>
+    <button class="back" type="button" data-remove-relation="${Number(task.id)}">Убрать</button>
+   </div>`).join(''):'<div class="small">Связанных задач пока нет</div>';
+  list.querySelectorAll('[data-related-task-link]').forEach(link=>link.onclick=event=>{event.preventDefault();navigate(link.getAttribute('href'))});
+  list.querySelectorAll('[data-remove-relation]').forEach(button=>button.onclick=async()=>{
+   if(!confirm('Удалить связь с этой задачей?'))return;
+   button.disabled=true;
+   try{
+    const result=await fetch(`${API}/${id}/relations/${button.dataset.removeRelation}`,{method:'DELETE'});
+    const data=await result.json();
+    if(!result.ok)throw new Error(data.error||'Не удалось удалить связь');
+    await refreshRelations(id);
+    showMessage('Связь удалена');
+   }catch(error){showMessage(error.message)}
+   finally{button.disabled=false}
+  });
+ }catch(error){list.textContent=error.message}
 }
 async function editTask(id){
  try{const r=await fetch(`${API}/${id}`);if(!r.ok)throw new Error('Задача не найдена');showForm(await r.json())}

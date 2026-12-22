@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const { Pool } = require('pg');
+const { handleAttachmentRequest, deleteTaskAttachments } = require('./attachments');
+const { buildTaskKey } = require('./task-keys');
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -70,40 +72,14 @@ function validate(data, isCreate = false) {
   if (data.price !== undefined && (!Number.isFinite(Number(data.price)) || Number(data.price) < 0 || Number(data.price) > 9999999999.99)) return 'Invalid price';
   if (data.has_blocker !== undefined && typeof data.has_blocker !== 'boolean') return 'Invalid blocker flag';
   if (data.blocker_description !== undefined && (typeof data.blocker_description !== 'string' || data.blocker_description.length > 2000)) return 'Invalid blocker description';
-  if (data.key !== undefined && data.key !== null && (typeof data.key !== 'string' || data.key.length > 50)) return 'Invalid task key';
   return null;
-}
-
-function validateKey(key, project) {
-  if (!project || !PROJECTS.includes(project)) return 'A valid project is required for a task key';
-  const prefix = `${project}-`;
-  if (!String(key).startsWith(prefix) || !/^\d+$/.test(String(key).slice(prefix.length))) {
-    return `Key must have format ${prefix}NUMBER`;
-  }
-  return null;
-}
-
-async function generateTaskKey(client, project) {
-  await client.query('SELECT pg_advisory_xact_lock(hashtext($1)::bigint)', [project]);
-  const pattern = `^${project.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-([0-9]+)$`;
-  const result = await client.query(
-    `SELECT COALESCE(MAX((regexp_match(key, $2))[1]::INTEGER), 0) AS max_number
-     FROM tasks WHERE project = $1 AND key ~ $2`,
-    [project, pattern]
-  );
-  return `${project}-${Number(result.rows[0].max_number) + 1}`;
 }
 
 async function createTask(data) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    let key = data.key || null;
-    if (data.project && !key) key = await generateTaskKey(client, data.project);
-    if (key) {
-      const error = validateKey(key, data.project);
-      if (error) { await client.query('ROLLBACK'); return { error }; }
-    }
+    const key = null;
     const result = await client.query(
       `INSERT INTO tasks (
         title, description, price, assignee, status, key, project, stage,
@@ -118,8 +94,13 @@ async function createTask(data) {
         data.blocker_description ?? '', data.assignee ?? '', data.tester ?? ''
       ]
     );
+    let task = result.rows[0];
+    if (data.project) {
+      const keyed = await client.query('UPDATE tasks SET key = $1 WHERE id = $2 RETURNING *', [buildTaskKey(data.project, task.id), task.id]);
+      task = keyed.rows[0];
+    }
     await client.query('COMMIT');
-    return { task: result.rows[0] };
+    return { task };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -156,20 +137,6 @@ async function updateTask(id, data) {
     }
     const nextProject = data.project !== undefined ? data.project : current.project;
     const projectChanged = nextProject !== current.project;
-    let nextKey = data.key !== undefined ? (data.key || null) : current.key;
-
-    if (projectChanged && !data.key) {
-      nextKey = nextProject ? await generateTaskKey(client, nextProject) : null;
-    }
-
-    if (nextKey) {
-      const error = validateKey(nextKey, nextProject);
-      if (error) {
-        await client.query('ROLLBACK');
-        return { error };
-      }
-    }
-
     const updates = { ...data };
     delete updates.status_comment;
     delete updates.original_assignee;
@@ -185,7 +152,8 @@ async function updateTask(id, data) {
     }
     if (statusChanged && data.status === 'Тестируется') updates.tester = String(data.tester).trim();
     if (statusChanged && data.status === 'Ожидает тестирования') updates.tester = '';
-    if (projectChanged || data.key !== undefined) updates.key = nextKey;
+    delete updates.key;
+    if (projectChanged) updates.key = nextProject ? buildTaskKey(nextProject, current.id) : null;
     const entries = Object.entries(updates).filter(([field]) => FIELDS.includes(field));
     if (!entries.length) {
       await client.query('ROLLBACK');
@@ -226,6 +194,18 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const parts = url.pathname.split('/').filter(Boolean);
     if (parts[0] !== 'api' || parts[1] !== 'tasks') return send(res, 404, { error: 'Not found' });
+
+    if (await handleAttachmentRequest(req, res, parts, pool, send)) return;
+
+    if (req.method === 'GET' && parts.length === 3 && parts[2] === 'categories') {
+      const project = url.searchParams.get('project');
+      if (!project || !PROJECTS.includes(project)) return send(res, 200, []);
+      const result = await pool.query(
+        "SELECT DISTINCT category FROM tasks WHERE project = $1 AND category IS NOT NULL AND BTRIM(category) <> '' ORDER BY LOWER(category), category",
+        [project]
+      );
+      return send(res, 200, result.rows.map(row => row.category));
+    }
 
     if (req.method === 'GET' && parts.length === 2) {
       const filters = ['key', 'project', 'stage', 'category', 'complexity', 'priority', 'currency', 'status', 'assignee', 'has_blocker'];
@@ -273,6 +253,62 @@ const server = http.createServer(async (req, res) => {
     }
 
 
+    if (req.method === 'GET' && parts.length === 4 && parts[3] === 'relations') {
+      const taskId = Number(parts[2]);
+      if (!Number.isSafeInteger(taskId) || taskId < 1) return send(res, 400, { error: 'Invalid task ID' });
+      const exists = await pool.query('SELECT id FROM tasks WHERE id = $1', [taskId]);
+      if (!exists.rows.length) return send(res, 404, { error: 'Task not found' });
+      const result = await pool.query(
+        `SELECT t.id, t.key, t.title, t.status, t.project
+         FROM task_relations r
+         JOIN tasks t ON t.id = CASE WHEN r.task_id = $1 THEN r.related_task_id ELSE r.task_id END
+         WHERE r.task_id = $1 OR r.related_task_id = $1
+         ORDER BY t.id`,
+        [taskId]
+      );
+      return send(res, 200, result.rows);
+    }
+
+    if (req.method === 'POST' && parts.length === 4 && parts[3] === 'relations') {
+      const taskId = Number(parts[2]);
+      if (!Number.isSafeInteger(taskId) || taskId < 1) return send(res, 400, { error: 'Invalid task ID' });
+      const data = await readBody(req);
+      const reference = String(data.task ?? data.task_id ?? '').trim();
+      if (!reference || reference.length > 100) return send(res, 400, { error: 'Enter a valid task ID or key' });
+      const current = await pool.query('SELECT id FROM tasks WHERE id = $1', [taskId]);
+      if (!current.rows.length) return send(res, 404, { error: 'Task not found' });
+      const target = /^\d+$/.test(reference)
+        ? await pool.query('SELECT id, key, title, status, project FROM tasks WHERE id = $1', [Number(reference)])
+        : await pool.query('SELECT id, key, title, status, project FROM tasks WHERE key = $1', [reference]);
+      if (!target.rows.length) return send(res, 404, { error: 'Related task not found' });
+      const relatedId = Number(target.rows[0].id);
+      if (relatedId === taskId) return send(res, 400, { error: 'A task cannot be related to itself' });
+      const firstId = Math.min(taskId, relatedId);
+      const secondId = Math.max(taskId, relatedId);
+      await pool.query(
+        'INSERT INTO task_relations (task_id, related_task_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [firstId, secondId]
+      );
+      return send(res, 201, { related_task: target.rows[0] });
+    }
+
+    if (req.method === 'DELETE' && parts.length === 5 && parts[3] === 'relations') {
+      const taskId = Number(parts[2]);
+      const relatedId = Number(parts[4]);
+      if (!Number.isSafeInteger(taskId) || taskId < 1 || !Number.isSafeInteger(relatedId) || relatedId < 1) {
+        return send(res, 400, { error: 'Invalid task ID' });
+      }
+      if (taskId === relatedId) return send(res, 400, { error: 'Invalid task relation' });
+      const firstId = Math.min(taskId, relatedId);
+      const secondId = Math.max(taskId, relatedId);
+      const result = await pool.query(
+        'DELETE FROM task_relations WHERE task_id = $1 AND related_task_id = $2 RETURNING task_id',
+        [firstId, secondId]
+      );
+      if (!result.rows.length) return send(res, 404, { error: 'Task relation not found' });
+      return send(res, 200, { message: 'Task relation deleted' });
+    }
+
     if (req.method === 'GET' && parts.length === 3) {
       const result = await pool.query('SELECT * FROM tasks WHERE id = $1', [parts[2]]);
       if (!result.rows.length) return send(res, 404, { error: 'Task not found' });
@@ -299,6 +335,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'DELETE' && parts.length === 3) {
+      await deleteTaskAttachments(pool, parts[2]);
       const result = await pool.query('DELETE FROM tasks WHERE id = $1 RETURNING id', [parts[2]]);
       if (!result.rows.length) return send(res, 404, { error: 'Task not found' });
       return send(res, 200, { message: 'Task deleted' });
@@ -313,11 +350,15 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function start() {
-  const migrationFiles = ['001_add_task_fields.sql', '002_testing_workflow.sql', '003_task_messages.sql'];
+  const migrationFiles = ['001_add_task_fields.sql', '002_testing_workflow.sql', '003_task_messages.sql', '005_task_keys_from_internal_id.sql'];
   for (const file of migrationFiles) {
     const migrationPath = path.join(__dirname, 'migrations', file);
     await pool.query(fs.readFileSync(migrationPath, 'utf8'));
   }
+  const attachmentsMigrationPath = path.join(__dirname, 'migrations', '002_task_attachments.sql');
+  await pool.query(fs.readFileSync(attachmentsMigrationPath, 'utf8'));
+  const relationsMigrationPath = path.join(__dirname, 'migrations', '004_task_relations.sql');
+  await pool.query(fs.readFileSync(relationsMigrationPath, 'utf8'));
   server.listen(PORT, '0.0.0.0', () => console.log(`Task Manager API listening on port ${PORT}`));
 }
 
