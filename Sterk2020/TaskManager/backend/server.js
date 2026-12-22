@@ -3,6 +3,7 @@ const path = require('path');
 const http = require('http');
 const { Pool } = require('pg');
 const { handleAttachmentRequest, deleteTaskAttachments } = require('./attachments');
+const { buildTaskKey } = require('./task-keys');
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -71,40 +72,14 @@ function validate(data, isCreate = false) {
   if (data.price !== undefined && (!Number.isFinite(Number(data.price)) || Number(data.price) < 0 || Number(data.price) > 9999999999.99)) return 'Invalid price';
   if (data.has_blocker !== undefined && typeof data.has_blocker !== 'boolean') return 'Invalid blocker flag';
   if (data.blocker_description !== undefined && (typeof data.blocker_description !== 'string' || data.blocker_description.length > 2000)) return 'Invalid blocker description';
-  if (data.key !== undefined && data.key !== null && (typeof data.key !== 'string' || data.key.length > 50)) return 'Invalid task key';
   return null;
-}
-
-function validateKey(key, project) {
-  if (!project || !PROJECTS.includes(project)) return 'A valid project is required for a task key';
-  const prefix = `${project}-`;
-  if (!String(key).startsWith(prefix) || !/^\d+$/.test(String(key).slice(prefix.length))) {
-    return `Key must have format ${prefix}NUMBER`;
-  }
-  return null;
-}
-
-async function generateTaskKey(client, project) {
-  await client.query('SELECT pg_advisory_xact_lock(hashtext($1)::bigint)', [project]);
-  const pattern = `^${project.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-([0-9]+)$`;
-  const result = await client.query(
-    `SELECT COALESCE(MAX((regexp_match(key, $2))[1]::INTEGER), 0) AS max_number
-     FROM tasks WHERE project = $1 AND key ~ $2`,
-    [project, pattern]
-  );
-  return `${project}-${Number(result.rows[0].max_number) + 1}`;
 }
 
 async function createTask(data) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    let key = data.key || null;
-    if (data.project && !key) key = await generateTaskKey(client, data.project);
-    if (key) {
-      const error = validateKey(key, data.project);
-      if (error) { await client.query('ROLLBACK'); return { error }; }
-    }
+    const key = null;
     const result = await client.query(
       `INSERT INTO tasks (
         title, description, price, assignee, status, key, project, stage,
@@ -119,8 +94,13 @@ async function createTask(data) {
         data.blocker_description ?? '', data.assignee ?? '', data.tester ?? ''
       ]
     );
+    let task = result.rows[0];
+    if (data.project) {
+      const keyed = await client.query('UPDATE tasks SET key = $1 WHERE id = $2 RETURNING *', [buildTaskKey(data.project, task.id), task.id]);
+      task = keyed.rows[0];
+    }
     await client.query('COMMIT');
-    return { task: result.rows[0] };
+    return { task };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
@@ -157,20 +137,6 @@ async function updateTask(id, data) {
     }
     const nextProject = data.project !== undefined ? data.project : current.project;
     const projectChanged = nextProject !== current.project;
-    let nextKey = data.key !== undefined ? (data.key || null) : current.key;
-
-    if (projectChanged && !data.key) {
-      nextKey = nextProject ? await generateTaskKey(client, nextProject) : null;
-    }
-
-    if (nextKey) {
-      const error = validateKey(nextKey, nextProject);
-      if (error) {
-        await client.query('ROLLBACK');
-        return { error };
-      }
-    }
-
     const updates = { ...data };
     delete updates.status_comment;
     delete updates.original_assignee;
@@ -186,7 +152,8 @@ async function updateTask(id, data) {
     }
     if (statusChanged && data.status === 'Тестируется') updates.tester = String(data.tester).trim();
     if (statusChanged && data.status === 'Ожидает тестирования') updates.tester = '';
-    if (projectChanged || data.key !== undefined) updates.key = nextKey;
+    delete updates.key;
+    if (projectChanged) updates.key = nextProject ? buildTaskKey(nextProject, current.id) : null;
     const entries = Object.entries(updates).filter(([field]) => FIELDS.includes(field));
     if (!entries.length) {
       await client.query('ROLLBACK');
@@ -383,7 +350,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function start() {
-  const migrationFiles = ['001_add_task_fields.sql', '002_testing_workflow.sql', '003_task_messages.sql'];
+  const migrationFiles = ['001_add_task_fields.sql', '002_testing_workflow.sql', '003_task_messages.sql', '005_task_keys_from_internal_id.sql'];
   for (const file of migrationFiles) {
     const migrationPath = path.join(__dirname, 'migrations', file);
     await pool.query(fs.readFileSync(migrationPath, 'utf8'));
