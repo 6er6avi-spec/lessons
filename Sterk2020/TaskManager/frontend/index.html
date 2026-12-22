@@ -442,6 +442,15 @@ select:focus-visible {
   }
 }
 
+.related-section{margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0}
+.related-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f5}
+.related-row a{color:#1d4ed8;text-decoration:none;font-weight:bold;overflow-wrap:anywhere}
+.related-row .small{display:block}
+.related-add{margin-top:14px}
+.related-input-row{display:flex;gap:8px;align-items:center}
+.related-input-row input{flex:1;min-width:0;margin:6px 0}
+.related-input-row button{flex:0 0 auto}
+@media(max-width:520px){.related-input-row{align-items:stretch;flex-direction:column}.related-input-row button{width:100%}.related-row{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -789,6 +798,17 @@ async function loadTask(id){
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
   <section class="attachments-section"><h3>Вложения</h3><label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label><input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple><div id="attachmentList" class="attachment-list">Загрузка вложений...</div></section>
   <div class="small">Внутренний ID: ${Number(t.id)}</div>
+  <section class="related-section">
+   <h3>Связанные задачи</h3>
+   <div id="relatedTasksList">Загрузка связей...</div>
+   <div class="related-add">
+    <label for="relatedTaskInput">Добавить задачу по ID или ключу</label>
+    <div class="related-input-row">
+     <input id="relatedTaskInput" type="text" maxlength="100" placeholder="Например: 69 или TT-14">
+     <button class="primary" id="addRelationButton" type="button">Добавить связь</button>
+    </div>
+   </div>
+  </section>
   <div id="statusHistory" class="meta">Загрузка истории статусов...</div>
   <section id="taskDiscussion" class="task-card">
     <h3>Обсуждение разработчика и тестировщика</h3>
@@ -819,7 +839,54 @@ async function loadTask(id){
   const attachmentInput=document.getElementById('attachmentInput');
   attachmentInput.addEventListener('change',()=>uploadAttachments(id,attachmentInput));
   loadAttachments(id);
+  document.getElementById('addRelationButton').onclick=async()=>{
+   const input=document.getElementById('relatedTaskInput');
+   const reference=input.value.trim();
+   if(!reference){showMessage('Введите ID или ключ задачи');return}
+   const button=document.getElementById('addRelationButton');
+   button.disabled=true;
+   try{
+    const response=await fetch(`${API}/${id}/relations`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:reference})});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Не удалось добавить связь');
+    input.value='';
+    showMessage('Связь добавлена');
+    await refreshRelations(id);
+   }catch(error){showMessage(error.message)}
+   finally{button.disabled=false}
+  };
+  await refreshRelations(id);
  }catch(err){showMessage(err.message);content.innerHTML='<button class="back" id="backButton">← Назад</button>';document.getElementById('backButton').onclick=()=>navigate('/')}
+}
+async function refreshRelations(id){
+ const list=document.getElementById('relatedTasksList');
+ if(!list)return;
+ try{
+  const response=await fetch(`${API}/${id}/relations`);
+  const tasks=await response.json();
+  if(!response.ok)throw new Error(tasks.error||'Не удалось загрузить связи');
+  list.innerHTML=tasks.length?tasks.map(task=>`
+   <div class="related-row">
+    <div>
+     <a href="/tasks/${Number(task.id)}" data-related-task-link>${task.key?`${esc(task.key)} · `:''}${esc(task.title)}</a>
+     <span class="small">Задача #${Number(task.id)} · ${esc(task.status||'')}</span>
+    </div>
+    <button class="back" type="button" data-remove-relation="${Number(task.id)}">Убрать</button>
+   </div>`).join(''):'<div class="small">Связанных задач пока нет</div>';
+  list.querySelectorAll('[data-related-task-link]').forEach(link=>link.onclick=event=>{event.preventDefault();navigate(link.getAttribute('href'))});
+  list.querySelectorAll('[data-remove-relation]').forEach(button=>button.onclick=async()=>{
+   if(!confirm('Удалить связь с этой задачей?'))return;
+   button.disabled=true;
+   try{
+    const result=await fetch(`${API}/${id}/relations/${button.dataset.removeRelation}`,{method:'DELETE'});
+    const data=await result.json();
+    if(!result.ok)throw new Error(data.error||'Не удалось удалить связь');
+    await refreshRelations(id);
+    showMessage('Связь удалена');
+   }catch(error){showMessage(error.message)}
+   finally{button.disabled=false}
+  });
+ }catch(error){list.textContent=error.message}
 }
 async function editTask(id){
  try{const r=await fetch(`${API}/${id}`);if(!r.ok)throw new Error('Задача не найдена');showForm(await r.json())}
