@@ -4,7 +4,8 @@
   "description": "Task Manager API",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test:assignee": "node --test tests/assignee-options.test.js"
   },
   "dependencies": {
     "busboy": "^1.6.0",
