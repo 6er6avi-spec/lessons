@@ -306,18 +306,19 @@ body {
   line-height: 1.6;
 }
 
+/* Новые задачи остаются белыми; карточки остальных статусов приглушены. */
 .dim-card {
-  opacity: 1;
-  background: #ffffff;
-  color: #172033;
-  border: 1px solid #dbe2ec;
-  border-left: 5px solid #cbd5e1;
+  opacity: .78;
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid #374151;
+  border-left: 5px solid #6b7280;
 }
 
 .dim-card .meta,
 .dim-card .description,
 .dim-card .small {
-  color: #334155;
+  color: #e5e7eb;
 }
 
 .task-card h3 {
@@ -635,8 +636,9 @@ function taskMeta(t){
  </div>`;
 }
 function card(t){
- const free=!t.assignee&&t.status==='Новая';
- const dim=!free;
+ const isNew=t.status==='Новая';
+ const free=!t.assignee&&isNew;
+ const dim=!isNew;
  return `<article class="task-card ${free?'free-card':''} ${dim?'dim-card':''}">
  <div class="task-top">
  <h3><a class="task-link" href="/tasks/${Number(t.id)}" data-task-id="${Number(t.id)}">${t.key?esc(t.key)+' · ':''}${esc(t.title)}</a></h3>
