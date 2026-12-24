@@ -48,7 +48,8 @@ test('user can create and edit a task and attach a file from the interface', asy
   });
 
   await page.goto('/');
-  await expect(page.locator('#taskList')).toContainText('Задач не найдено');
+  await expect(page.locator('#taskBoard .kanban-column')).toHaveCount(6);
+  await expect(page.locator('#taskBoard')).toContainText('Новая');
   await page.locator('#newTaskButton').click();
   await expect(page.locator('#taskForm')).toBeVisible();
   await expect(page.locator('#status')).toHaveValue('Новая');
