@@ -969,7 +969,7 @@ async function loadTask(id){
    historyBox.innerHTML='<h3>История статусов</h3>'+(history.length?history.map(h=>`<div class="task-card"><strong>${esc(h.from_status||'Создана')} → ${esc(h.to_status)}</strong><br><span class="small">${esc(new Date(h.created_at).toLocaleString('ru-RU'))}</span>${h.tester?`<br>Тестировщик: ${esc(h.tester)}`:''}${h.assignee?`<br>Исполнитель: ${esc(h.assignee)}`:''}${h.comment?`<p class="description">${esc(h.comment)}</p>`:''}</div>`).join(''):'<p>Переходов статусов пока нет.</p>');
   }catch(err){document.getElementById('statusHistory').textContent=err.message}
   await loadDiscussion(id);
-  document.getElementById('editButton').onclick=()=>showForm(t);
+  document.getElementById('editButton').onclick=()=>{if(formContainer.parentElement!==drawerContent)drawerContent.appendChild(formContainer);showForm(t)};
   document.getElementById('deleteButton').onclick=()=>deleteTask(id);
   const attachmentInput=document.getElementById('attachmentInput');
   attachmentInput.addEventListener('change',()=>uploadAttachments(id,attachmentInput));
