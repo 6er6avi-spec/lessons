@@ -1,6 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { Pool } = require('pg');
+const { Pool } = require(require.resolve('pg', {
+  paths: [path.join(__dirname, '..', 'backend')]
+}));
 
 const database = process.env.DB_NAME || 'taskmanager_test';
 if (!/test/i.test(database)) {
