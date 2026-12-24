@@ -623,7 +623,7 @@ function showForm(task=null){
  form.addEventListener('submit',async e=>{
   e.preventDefault();showMessage('');
   const id=document.getElementById('taskId').value;
-  const selectedFiles=Array.from(document.getElementById('attachmentInput')?.files||[]);
+  const selectedFiles=Array.from(form.querySelector('#attachmentInput')?.files||[]);
   const price=Number(document.getElementById('price').value);
   if(!Number.isFinite(price)||price<0){showMessage('Цена должна быть неотрицательной');return}
   const project=document.getElementById('project').value;
@@ -664,7 +664,7 @@ function showForm(task=null){
    }
   }catch(err){showMessage(err.message)}
  });
- const attachmentInput=document.getElementById('attachmentInput');
+ const attachmentInput=form.querySelector('#attachmentInput');
  if(t.id){
   attachmentInput.addEventListener('change',()=>uploadAttachments(t.id,attachmentInput));
   loadAttachments(t.id);
