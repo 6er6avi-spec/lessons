@@ -72,15 +72,17 @@ test('user can create and edit a task and attach files from both forms', async (
   expect(uploaded[0].taskId).toBe(7001);
   expect(uploaded[0].bytes).toBeGreaterThan(0);
 
-  // Return to the Kanban board to edit the created card.
+  // Open the task details, then edit from inside the task drawer.
   await page.goto('/');
   const taskCard = page.locator('#taskBoard article.task-card');
   await expect(taskCard).toContainText('Автотест: новая задача');
-  await taskCard.locator('[data-edit-id="7001"]').click();
-  await expect(page.locator('#taskForm')).toBeVisible();
-  await expect(page.locator('#title')).toHaveValue('Автотест: новая задача');
-  await expect(page.locator('#status')).toBeVisible();
-  await expect(page.locator('#status')).toHaveValue('Новая');
+  await taskCard.locator('[data-task-id="7001"]').click();
+  await expect(page.locator('.task-drawer')).toBeVisible();
+  await page.locator('#editButton').click();
+  await expect(page.locator('.task-drawer #taskForm')).toBeVisible();
+  await expect(page.locator('.task-drawer #title')).toHaveValue('Автотест: новая задача');
+  await expect(page.locator('.task-drawer #status')).toBeVisible();
+  await expect(page.locator('.task-drawer #status')).toHaveValue('Новая');
 
   await page.locator('#title').fill('Автотест: задача изменена');
   await page.locator('#status').selectOption({ label: 'В работе' });
