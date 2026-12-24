@@ -765,6 +765,8 @@ async function moveTask(taskId,nextStatus){
 }
 async function loadTasks(){
  showMessage('');pageTitle.textContent='Рабочее пространство';newTaskButton.style.display='';
+ const workspace=document.querySelector('.workspace');
+ if(formContainer.parentElement!==workspace)workspace.insertBefore(formContainer,content);
  formContainer.innerHTML='';
  const drawer=document.getElementById('taskDrawerRoot');if(drawer)drawer.innerHTML='';
  content.innerHTML=renderFilters()+'<div id="taskList">Загрузка...</div>';
@@ -891,6 +893,8 @@ async function uploadAttachments(taskId,input){
 
 async function loadTask(id){
  showMessage('');newTaskButton.style.display='';
+ const workspace=document.querySelector('.workspace');
+ if(formContainer.parentElement!==workspace)workspace.insertBefore(formContainer,content);
  const root=document.getElementById('taskDrawerRoot');
  root.innerHTML='<div class="task-drawer-backdrop" id="taskDrawerBackdrop"><aside class="task-drawer" role="dialog" aria-modal="true" aria-label="Карточка задачи"><div class="drawer-head"><strong>КАРТОЧКА ЗАДАЧИ</strong><button class="drawer-close" id="drawerClose" type="button">Закрыть ✕</button></div><div id="taskDrawerContent">Загрузка задачи...</div></aside></div>';
  const drawerContent=document.getElementById('taskDrawerContent');
@@ -901,7 +905,7 @@ async function loadTask(id){
   if(!r.ok)throw new Error('Задача не найдена');
   const t=await r.json();
   pageTitle.textContent=t.key||`Задача #${t.id}`;
-  drawerContent.innerHTML=`<button class="back" id="backButton">← Назад к задачам</button>
+  drawerContent.innerHTML=`
   <article class="detail"><div class="task-top"><h2>${esc(t.title)}</h2><span class="pill">${esc(t.status)}</span></div>
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
   <section class="attachments-section"><h3>Вложения</h3><label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label><input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple><div id="attachmentList" class="attachment-list">Загрузка вложений...</div></section>
@@ -964,7 +968,7 @@ async function loadTask(id){
    finally{button.disabled=false}
   };
   await refreshRelations(id);
- }catch(err){showMessage(err.message);drawerContent.innerHTML='<button class="back" id="backButton">← Назад</button>';document.getElementById('backButton').onclick=()=>navigate('/')}
+ }catch(err){showMessage(err.message);drawerContent.innerHTML='<p>Не удалось загрузить задачу.</p>'}
 }
 async function refreshRelations(id){
  const list=document.getElementById('relatedTasksList');
@@ -997,7 +1001,13 @@ async function refreshRelations(id){
  }catch(error){list.textContent=error.message}
 }
 async function editTask(id){
- try{const r=await fetch(`${API}/${id}`);if(!r.ok)throw new Error('Задача не найдена');showForm(await r.json())}
+ try{
+  const r=await fetch(`${API}/${id}`);
+  if(!r.ok)throw new Error('Задача не найдена');
+  const drawerContent=document.getElementById('taskDrawerContent');
+  if(drawerContent)drawerContent.appendChild(formContainer);
+  showForm(await r.json());
+ }
  catch(err){showMessage(err.message)}
 }
 async function deleteTask(id){
