@@ -508,6 +508,7 @@ body{padding:0;background:var(--canvas);color:var(--ink);font-family:Inter,Arial
 .task-drawer .task-card{cursor:default}
 .task-drawer .task-form{display:block}
 .task-drawer .task-form,.task-drawer .detail{background:#fff}
+.status-edit-panel{display:grid;gap:7px;padding:14px;margin:14px 0;border:1px solid #b9c9e5;border-left:4px solid var(--accent);border-radius:10px;background:#f4f7ff}.status-edit-panel select,.status-edit-panel input{margin:0}.status-edit-panel .small{line-height:1.45}
 .view-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}
 .view-switch{display:flex;gap:4px;background:#e9edf4;padding:4px;border-radius:9px}
 .view-switch button{background:transparent;color:#647187;padding:7px 11px;min-height:34px;font-size:12px}
@@ -596,7 +597,7 @@ function showForm(task=null){
  <div><label>Приоритет</label><select id="priority">${options(PRIORITIES,t.priority)}</select></div>
  <div><label>Цена (USDT)</label><input id="price" type="number" min="0" step="0.01" value="${esc(t.price??0)}"></div>
  <div><label>Исполнитель</label><select id="assignee">${options(assigneeOptions(t.assignee),t.assignee,'Не назначен')}</select></div>
- <div><label>Статус</label><select id="status">${options(STATUSES,t.status||'Новая','Выберите статус')}</select></div>
+ ${task ? `<section class="status-edit-panel"><label for="status">Статус задачи</label><select id="status">${options(STATUSES,t.status||'Новая','Выберите статус')}</select><div class="small">Изменение статуса проверяется по рабочему процессу. Для начала тестирования укажите тестировщика, для возврата — замечания.</div></section>` : `<section class="status-edit-panel"><label>Статус задачи</label><input value="Новая" readonly><div class="small">Новая задача всегда создаётся в статусе «Новая».</div></section>`}
  <div><label>Тестировщик (при начале проверки)</label><select id="tester">${options(['Андрей','Никита','Михаил','Артём','Валентин'],t.tester||'','Выберите тестировщика')}</select></div>
  <div style="grid-column:1/-1"><label>Комментарий к переходу / замечания тестирования</label><textarea id="status_comment" maxlength="4000" placeholder="Обязателен при возврате на исправление"></textarea></div>
  <label><input type="checkbox" id="has_blocker" ${t.has_blocker ? "checked" : ""}> Есть блокер</label>
@@ -606,7 +607,7 @@ function showForm(task=null){
   <h3>Вложения</h3>
   <label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label>
   <input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
-  <div id="attachmentList" class="attachment-list">${task?'Загрузка вложений...':'Сначала сохраните задачу — файлы загрузятся после сохранения.'}</div>
+  <div id="attachmentList" class="attachment-list">${task?'Загрузка вложений...':'Выберите файлы — они загрузятся после создания задачи.'}</div>
  </section>
  <div class="actions">
  <button class="primary" type="submit">Сохранить</button>
@@ -650,15 +651,30 @@ function showForm(task=null){
    const result=await r.json();
    if(!r.ok)throw new Error(result.error||'Не удалось сохранить задачу');
    const savedTaskId=Number(id||result.id);
+   if(!savedTaskId)throw new Error('Задача сохранена, но сервер не вернул её ID');
    formContainer.innerHTML='';
+   await navigate((id||selectedFiles.length)?`/tasks/${savedTaskId}`:'/');
    if(selectedFiles.length){
-    try{await uploadFiles(savedTaskId,selectedFiles)}
-    catch(uploadError){showMessage('Задача сохранена, но не все файлы загружены: '+uploadError.message)}
+    try{
+     await uploadFiles(savedTaskId,selectedFiles);
+     showMessage('Задача сохранена, вложения загружены');
+    }catch(uploadError){
+     showMessage('Задача сохранена, но файлы не загружены: '+uploadError.message);
+    }
    }
-   await navigate(id?`/tasks/${id}`:'/');
   }catch(err){showMessage(err.message)}
  });
- if(t.id)loadAttachments(t.id);
+ const attachmentInput=document.getElementById('attachmentInput');
+ if(t.id){
+  attachmentInput.addEventListener('change',()=>uploadAttachments(t.id,attachmentInput));
+  loadAttachments(t.id);
+ }else{
+  attachmentInput.addEventListener('change',()=>{
+   const files=Array.from(attachmentInput.files||[]);
+   const box=document.getElementById('attachmentList');
+   if(box)box.textContent=files.length?`Выбрано файлов: ${files.length}. Они загрузятся после создания задачи.`:'Выберите файлы — они загрузятся после создания задачи.';
+  });
+ }
  formContainer.scrollIntoView({behavior:'smooth'});
 }
 async function refreshCategorySuggestions(project,inputId){
