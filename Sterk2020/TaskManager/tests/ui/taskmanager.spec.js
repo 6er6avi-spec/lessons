@@ -65,7 +65,7 @@ test('user can create and edit a task and attach a file from the interface', asy
   await page.getByRole('button', { name: 'Сохранить' }).click();
 
   await expect(page.locator('article.detail')).toContainText('Автотест: новая задача');
-  expect(uploaded).toHaveLength(1);
+  await expect.poll(() => uploaded.length).toBe(1);
   expect(uploaded[0].taskId).toBe(7001);
   expect(uploaded[0].bytes).toBeGreaterThan(0);
 
