@@ -1,0 +1,13 @@
+{
+  "name": "taskmanager",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:full": "bash scripts/test-full.sh",
+    "test:backend": "bash scripts/test-backend.sh",
+    "test:ui": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1"
+  }
+}
