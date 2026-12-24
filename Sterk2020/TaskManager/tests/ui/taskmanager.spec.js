@@ -92,6 +92,6 @@ test('user can create and edit a task and attach a file from the interface', asy
   await page.locator('#status').selectOption({ label: 'В работе' });
   await page.getByRole('button', { name: 'Сохранить' }).click();
 
-  await expect(page.locator('#taskList .task-card')).toContainText('Автотест: задача изменена');
-  await expect(page.locator('#taskList .task-card')).toContainText('В работе');
+  await expect(page.locator('.detail')).toContainText('Автотест: задача изменена');
+  await expect(page.locator('.detail')).toContainText('В работе');
 });
