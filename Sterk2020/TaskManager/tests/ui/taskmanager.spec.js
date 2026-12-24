@@ -91,11 +91,10 @@ test('user can create and edit a task and attach files from both forms', async (
     mimeType: 'image/png',
     buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1])
   });
-  await expect.poll(() => uploaded.length).toBe(2);
-  expect(uploaded[1].taskId).toBe(7001);
-  expect(uploaded[1].bytes).toBeGreaterThan(0);
-
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.locator('article.detail')).toContainText('Автотест: задача изменена');
   await expect(page.locator('article.detail')).toContainText('В работе');
+  await expect.poll(() => uploaded.length).toBe(2);
+  expect(uploaded[1].taskId).toBe(7001);
+  expect(uploaded[1].bytes).toBeGreaterThan(0);
 });
