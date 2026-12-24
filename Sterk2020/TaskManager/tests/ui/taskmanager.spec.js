@@ -86,7 +86,7 @@ test('user can create and edit a task and attach files from both forms', async (
 
   await page.locator('#title').fill('Автотест: задача изменена');
   await page.locator('#status').selectOption({ label: 'В работе' });
-  await page.locator('#attachmentInput').setInputFiles({
+  await page.locator('#taskForm #attachmentInput').setInputFiles({
     name: 'edit.png',
     mimeType: 'image/png',
     buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1])
