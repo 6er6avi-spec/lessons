@@ -1,0 +1,66 @@
+name: TaskManager full automated tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - task-77-testing-workflow
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/taskmanager-full-tests.yml'
+  push:
+    branches:
+      - task-77-testing-workflow
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/taskmanager-full-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  full-test-suite:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: taskmanager_test
+          POSTGRES_USER: taskuser
+          POSTGRES_PASSWORD: taskpass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskuser -d taskmanager_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: taskmanager_test
+      DB_USER: taskuser
+      DB_PASSWORD: taskpass
+      CI: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            Sterk2020/TaskManager/package.json
+            Sterk2020/TaskManager/backend/package-lock.json
+      - name: Install TaskManager test dependencies
+        working-directory: Sterk2020/TaskManager
+        run: npm install --no-audit --no-fund
+      - name: Install backend dependencies
+        run: npm install --prefix Sterk2020/TaskManager/backend --no-audit --no-fund
+      - name: Install Chromium and system dependencies
+        working-directory: Sterk2020/TaskManager
+        run: npx playwright install --with-deps chromium
+      - name: Run complete test suite
+        working-directory: Sterk2020/TaskManager
+        run: npm run test:full
