@@ -64,12 +64,15 @@ test('user can create and edit a task and attach a file from the interface', asy
   });
   await page.getByRole('button', { name: 'Сохранить' }).click();
 
-  const taskCard = page.locator('#taskList article.task-card');
-  await expect(taskCard).toContainText('Автотест: новая задача');
+  await expect(page.locator('article.detail')).toContainText('Автотест: новая задача');
   expect(uploaded).toHaveLength(1);
   expect(uploaded[0].taskId).toBe(7001);
   expect(uploaded[0].bytes).toBeGreaterThan(0);
 
+  // Uploading a file opens the task drawer; return to the Kanban board to edit the card.
+  await page.goto('/');
+  const taskCard = page.locator('#taskBoard article.task-card');
+  await expect(taskCard).toContainText('Автотест: новая задача');
   await taskCard.locator('[data-edit-id="7001"]').click();
   await expect(page.locator('#taskForm')).toBeVisible();
   await expect(page.locator('#title')).toHaveValue('Автотест: новая задача');
