@@ -32,7 +32,9 @@ services:
       taskmanager-db:
         condition: service_healthy
     networks:
-      - proxy
+      proxy:
+        aliases:
+          - backend
 
   taskmanager-frontend:
     build: ./frontend
