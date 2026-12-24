@@ -28,7 +28,7 @@ test('user can create and edit a task and attach files from both forms', async (
       return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(task) });
     }
 
-    const attachmentMatch = pathname.match(/^\/api\/tasks\/(\\d+)\/attachments$/);
+    const attachmentMatch = pathname.match(/^\/api\/tasks\/(\d+)\/attachments$/);
     if (attachmentMatch && method === 'GET') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     }
@@ -37,7 +37,7 @@ test('user can create and edit a task and attach files from both forms', async (
       return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ id: uploaded.length, original_name: 'tiny.png' }) });
     }
 
-    const taskMatch = pathname.match(/^\/api\/tasks\/(\\d+)$/);
+    const taskMatch = pathname.match(/^\/api\/tasks\/(\d+)$/);
     if (taskMatch) {
       const task = tasks.find(item => item.id === Number(taskMatch[1]));
       if (!task) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Task not found' }) });
