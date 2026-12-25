@@ -1114,11 +1114,15 @@ renderPage();
   let activeStatus = null;
 
   function applyMobileBoard() {
-    if (!mobileQuery.matches) return;
     const board = document.getElementById('taskBoard');
     if (!board) return;
     const columns = Array.from(board.querySelectorAll('.kanban-column'));
     if (!columns.length) return;
+    if (!mobileQuery.matches) {
+      columns.forEach(column => column.removeAttribute('aria-hidden'));
+      document.getElementById('mobileStatusTabs')?.remove();
+      return;
+    }
 
     let tabs = document.getElementById('mobileStatusTabs');
     if (!tabs) {
@@ -1136,11 +1140,12 @@ renderPage();
     if (!activeStatus || !statuses.some(item => item.name === activeStatus)) {
       activeStatus = statuses[0].name;
     }
-    tabs.innerHTML = statuses.map(item =>
+    const tabMarkup = statuses.map(item =>
       '<button type="button" data-mobile-status="' + item.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;') +
       '" aria-pressed="' + (item.name === activeStatus ? 'true' : 'false') + '">' +
       item.name + ' · ' + item.count + '</button>'
     ).join('');
+    if (tabs.innerHTML !== tabMarkup) tabs.innerHTML = tabMarkup;
 
     columns.forEach(column => {
       const active = column.dataset.dropStatus === activeStatus;
