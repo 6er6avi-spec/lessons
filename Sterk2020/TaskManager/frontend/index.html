@@ -516,6 +516,63 @@ body{padding:0;background:var(--canvas);color:var(--ink);font-family:Inter,Arial
 @media(max-width:900px){.app-shell{grid-template-columns:72px minmax(0,1fr)}.sidebar{padding:20px 9px;align-items:center}.brand{font-size:0;padding:4px}.brand:after{content:"TM";font-size:17px}.nav-caption{display:none}.nav-link{font-size:0;justify-content:center;width:48px;height:44px;padding:8px}.nav-dot{width:10px;height:10px}.filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.app-shell{display:block}.sidebar{position:sticky;z-index:20;top:0;height:auto;flex-direction:row;justify-content:space-between;padding:8px 12px;gap:8px}.brand{font-size:15px}.brand:after{content:none}.sidebar nav{display:flex;gap:4px}.nav-link{width:auto;height:38px;padding:7px 9px}.nav-link:after{content:attr(data-short);font-size:11px}.nav-dot{display:none}.workspace{padding:18px 12px 32px}.workspace-header{align-items:flex-start}.workspace-header h1{font-size:23px}.header-actions button{font-size:12px;padding:9px}.filter-grid{grid-template-columns:1fr}.kanban-board{grid-template-columns:repeat(6,minmax(82vw,1fr));gap:10px}.task-drawer{width:100vw;padding:14px}.task-drawer .detail{padding:14px}}
 
+
+
+/* Mobile-first task workflow: one readable status lane at a time. */
+@media (max-width: 600px) {
+  body { padding-bottom: 88px; }
+  .workspace { padding-bottom: 28px; }
+  .workspace-header { gap: 10px; margin-bottom: 16px; }
+  .workspace-header > div:first-child { min-width: 0; }
+  .workspace-header h1 { font-size: 21px; }
+  .workspace-subtitle { font-size: 12px; line-height: 1.4; }
+  .header-actions { flex: 0 0 auto; }
+  .header-actions #newTaskButton { min-height: 42px; padding: 9px 11px; white-space: nowrap; }
+  .mobile-status-tabs {
+    display: flex; gap: 7px; overflow-x: auto; overscroll-behavior-x: contain;
+    padding: 2px 1px 11px; margin: 0 0 5px; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobile-status-tabs::-webkit-scrollbar { display: none; }
+  .mobile-status-tabs button {
+    flex: 0 0 auto; min-height: 38px; padding: 8px 12px;
+    border: 1px solid #d9e1ed; border-radius: 20px;
+    background: #fff; color: #526078; font-size: 12px;
+  }
+  .mobile-status-tabs button[aria-pressed="true"] {
+    background: #243b63; border-color: #243b63; color: #fff;
+  }
+  .kanban-board {
+    display: block; overflow: visible; padding: 0; min-width: 0;
+  }
+  .kanban-column { display: none; min-width: 0; min-height: 180px; padding: 11px; }
+  .kanban-column.mobile-active { display: block; }
+  .column-cards { min-height: 120px; }
+  .task-card { padding: 13px; }
+  .task-card h3 { font-size: 15px; }
+  .task-card .meta { font-size: 12px; }
+  .task-card .actions button { min-height: 40px; font-size: 13px; }
+  .task-card .card-status-select { min-height: 42px; font-size: 14px; }
+  .mobile-bottom-bar {
+    position: fixed; z-index: 900; left: 0; right: 0; bottom: 0;
+    display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid #e3e8f0;
+    box-shadow: 0 -5px 18px #18233812;
+  }
+  .mobile-bottom-bar button {
+    min-height: 46px; border-radius: 10px; font-size: 13px;
+    background: #edf1f7; color: #34435a;
+  }
+  .mobile-bottom-bar .mobile-create { background: #3767e8; color: #fff; }
+  .task-drawer { padding: 12px; }
+  .task-drawer .detail { padding: 13px; }
+  .task-drawer .actions button { min-height: 44px; }
+}
+@media (min-width: 601px) {
+  .mobile-status-tabs, .mobile-bottom-bar { display: none !important; }
+}
+
 </style>
 </head>
 <body>
@@ -1047,6 +1104,93 @@ async function renderPage(){
 newTaskButton.onclick=()=>showForm();
 window.addEventListener('popstate',renderPage);
 renderPage();
+</script>
+
+
+<script>
+/* Mobile navigation and status-lane selector. Desktop Kanban remains unchanged. */
+(function () {
+  const mobileQuery = window.matchMedia('(max-width: 600px)');
+  let activeStatus = null;
+
+  function applyMobileBoard() {
+    const board = document.getElementById('taskBoard');
+    if (!board) return;
+    const columns = Array.from(board.querySelectorAll('.kanban-column'));
+    if (!columns.length) return;
+    if (!mobileQuery.matches) {
+      columns.forEach(column => column.removeAttribute('aria-hidden'));
+      document.getElementById('mobileStatusTabs')?.remove();
+      return;
+    }
+
+    let tabs = document.getElementById('mobileStatusTabs');
+    if (!tabs) {
+      tabs = document.createElement('nav');
+      tabs.id = 'mobileStatusTabs';
+      tabs.className = 'mobile-status-tabs';
+      tabs.setAttribute('aria-label', 'Фильтр задач по статусу');
+      board.parentNode.insertBefore(tabs, board);
+    }
+
+    const statuses = columns.map(column => ({
+      name: column.dataset.dropStatus || '',
+      count: column.querySelectorAll('.task-card').length
+    }));
+    if (!activeStatus || !statuses.some(item => item.name === activeStatus)) {
+      activeStatus = statuses[0].name;
+    }
+    const tabMarkup = statuses.map(item =>
+      '<button type="button" data-mobile-status="' + item.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;') +
+      '" aria-pressed="' + (item.name === activeStatus ? 'true' : 'false') + '">' +
+      item.name + ' · ' + item.count + '</button>'
+    ).join('');
+    if (tabs.innerHTML !== tabMarkup) tabs.innerHTML = tabMarkup;
+
+    columns.forEach(column => {
+      const active = column.dataset.dropStatus === activeStatus;
+      column.classList.toggle('mobile-active', active);
+      column.setAttribute('aria-hidden', mobileQuery.matches && !active ? 'true' : 'false');
+    });
+    tabs.querySelectorAll('[data-mobile-status]').forEach(button => {
+      button.addEventListener('click', () => {
+        activeStatus = button.getAttribute('data-mobile-status');
+        applyMobileBoard();
+      }, { once: true });
+    });
+  }
+
+  function ensureBottomBar() {
+    if (!mobileQuery.matches || document.getElementById('mobileBottomBar')) return;
+    const bar = document.createElement('nav');
+    bar.id = 'mobileBottomBar';
+    bar.className = 'mobile-bottom-bar';
+    bar.setAttribute('aria-label', 'Быстрые действия');
+    bar.innerHTML =
+      '<button type="button" data-mobile-action="top">↑ Вверх</button>' +
+      '<button type="button" class="mobile-create" data-mobile-action="create">＋ Новая задача</button>' +
+      '<button type="button" data-mobile-action="refresh">↻ Обновить</button>';
+    bar.addEventListener('click', event => {
+      const action = event.target.closest('[data-mobile-action]')?.dataset.mobileAction;
+      if (action === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (action === 'create') document.getElementById('newTaskButton')?.click();
+      if (action === 'refresh') window.location.reload();
+    });
+    document.body.appendChild(bar);
+  }
+
+  function sync() {
+    ensureBottomBar();
+    applyMobileBoard();
+  }
+
+  const observer = new MutationObserver(sync);
+  observer.observe(document.getElementById('content') || document.body, { childList: true, subtree: true });
+  window.addEventListener('resize', sync, { passive: true });
+  window.addEventListener('orientationchange', sync, { passive: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync);
+  else sync();
+})();
 </script>
 
 <script>
