@@ -35,4 +35,8 @@ test('mobile board switches between status columns and exposes quick actions', a
   await expect(page.locator('#mobileBottomBar')).toBeVisible();
   await page.locator('#mobileBottomBar [data-mobile-action="create"]').click();
   await expect(page.locator('#taskForm')).toBeVisible();
+  await expect(page.locator('#taskForm')).toHaveCSS('position', 'fixed');
+  await expect(page.locator('#mobileBottomBar')).toBeHidden();
+  const formBox = await page.locator('#taskForm').boundingBox();
+  expect(formBox.width).toBeGreaterThanOrEqual(390);
 });
